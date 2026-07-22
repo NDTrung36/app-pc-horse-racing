@@ -21,7 +21,7 @@ public class CrawlManager {
         }
         CrawlExecutionGate gate = new CrawlExecutionGate();
         currentTask = new CalendarCrawlTask(year, month, controller, gate);
-        controller.onTaskStarted("Starting Calendar Crawl...");
+        controller.onTaskStarted("Loading Calendar");
         controller.appendLog("Starting Calendar Crawl...");
         executionService.submitTask(currentTask);
     }

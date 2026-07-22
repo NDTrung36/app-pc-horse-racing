@@ -115,6 +115,9 @@ public class CalendarCrawlTask implements Runnable {
                 return;
             }
 
+            controller.updateStatus("Loading Race List");
+            controller.appendLog("Loading Race List...");
+
             RaceListCrawlTask raceListTask = new RaceListCrawlTask(
                     controller,
                     driver,
