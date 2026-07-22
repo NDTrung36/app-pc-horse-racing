@@ -10,6 +10,8 @@ public final class RaceListSelectors {
     public static final String VENUE_BLOCK = "dl.RaceList_DataList";
     public static final String RACE_ITEM = "li.RaceList_DataItem";
     public static final String CANONICAL_RACE_LINK = "a[href*='race/result.html?race_id=']";
+    public static final String ANY_RACE_LINK = "a[href*='race_id=']";
+    public static final String RACE_LINK_CANDIDATES = "a[href*='race/result.html'], a[href*='race/shutuba.html'], a[href*='race/race.html'], a[href*='race_id='], [data-race-id]";
     public static final String RACE_NUMBER = ".Race_Num";
     public static final String RACE_TITLE = ".RaceList_ItemTitle > .ItemTitle";
     public static final String RACE_DATA = ".RaceData";

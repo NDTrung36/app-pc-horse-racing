@@ -9,14 +9,18 @@ import org.jsoup.select.Elements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class RaceListParser implements Parser<RaceSummaryNode> {
     private static final Logger logger = LoggerFactory.getLogger(RaceListParser.class);
     private static final String RACE_ID_PATTERN = "^\\d{12}$";
+    private static final Pattern RACE_ID_REGEX = Pattern.compile("race_id=(\\d{12})");
     private static final Pattern DISTANCE_PATTERN = Pattern.compile("(\\d+)");
 
     private String targetKaisaiId;
@@ -46,18 +50,21 @@ public class RaceListParser implements Parser<RaceSummaryNode> {
         if (bodyRoot == null) {
             logger.warn("Race list body ({}) not found in HTML. Page may be under maintenance or structure changed.",
                     RaceListSelectors.RACE_LIST_BODY);
+            dumpDebugHtml(html, targetKaisaiId);
             throw new RaceListCrawlerException("Race list body (" + RaceListSelectors.RACE_LIST_BODY + ") not found in HTML.");
         }
 
         Elements venueBlocks = bodyRoot.select(RaceListSelectors.VENUE_BLOCK);
         if (venueBlocks.isEmpty()) {
             logger.info("No race venue blocks found in race list HTML.");
+            dumpDebugHtml(html, targetKaisaiId);
             return new ArrayList<>();
         }
 
         Element targetVenueBlock = findTargetVenueBlock(venueBlocks, targetKaisaiId);
         if (targetVenueBlock == null) {
             logger.info("Target venue block for kaisai_id '{}' not found in race list HTML.", targetKaisaiId);
+            dumpDebugHtml(html, targetKaisaiId);
             return new ArrayList<>();
         }
 
@@ -69,6 +76,7 @@ public class RaceListParser implements Parser<RaceSummaryNode> {
 
         Elements raceItems = targetVenueBlock.select(RaceListSelectors.RACE_ITEM);
         if (raceItems.isEmpty()) {
+            dumpDebugHtml(html, targetKaisaiId);
             return new ArrayList<>();
         }
 
@@ -76,22 +84,21 @@ public class RaceListParser implements Parser<RaceSummaryNode> {
         for (int itemIndex = 0; itemIndex < raceItems.size(); itemIndex++) {
             Element raceItem = raceItems.get(itemIndex);
             try {
-                Element canonicalLink = raceItem.selectFirst(RaceListSelectors.CANONICAL_RACE_LINK);
-                if (canonicalLink == null) {
-                    logger.warn("Skipped race item at item index {} due to missing canonical race result link.", itemIndex);
+                Optional<Element> linkOpt = resolveRaceLink(raceItem);
+                if (linkOpt.isEmpty()) {
+                    logger.warn("Race item #{} (kaisai_id: {}): No supported race link found. Candidates: {}",
+                            itemIndex, targetKaisaiId, getCandidateHrefs(raceItem));
                     continue;
                 }
 
-                String rawHref = canonicalLink.attr("href");
-                if (isBlank(rawHref)) {
-                    logger.warn("Skipped race item at item index {} due to empty href attribute.", itemIndex);
-                    continue;
-                }
-
+                Element linkEl = linkOpt.get();
+                String rawHref = linkEl.hasAttr("href") ? linkEl.attr("href") : "";
                 String raceUrl = resolveUrl(rawHref);
-                String raceId = getQueryParam(raceUrl, "race_id");
+                String raceId = extractRaceIdFromElement(linkEl, raceUrl);
+
                 if (!isValidRaceId(raceId)) {
-                    logger.warn("Skipped race item at item index {} due to invalid race_id: {}", itemIndex, raceId);
+                    logger.warn("Skipped race item #{} (kaisai_id: {}) due to invalid race_id: '{}'. Raw href: '{}'",
+                            itemIndex, targetKaisaiId, raceId, rawHref);
                     continue;
                 }
 
@@ -124,13 +131,78 @@ public class RaceListParser implements Parser<RaceSummaryNode> {
                 throw e;
             } catch (RuntimeException e) {
                 logger.warn("Failed to parse race item at item index {}.", itemIndex, e);
-                throw new RaceListCrawlerException(
-                        "Failed to parse race item at item index " + itemIndex, e);
+                throw new RaceListCrawlerException("Failed to parse race item at item index " + itemIndex, e);
             }
+        }
+
+        if (nodes.isEmpty()) {
+            dumpDebugHtml(html, targetKaisaiId);
         }
 
         logger.info("Found {} race summary nodes in race list HTML for kaisai_id '{}'.", nodes.size(), targetKaisaiId);
         return nodes;
+    }
+
+    public Optional<Element> resolveRaceLink(Element raceItem) {
+        if (raceItem == null) {
+            return Optional.empty();
+        }
+
+        // Case 1: Result page link (result.html)
+        Element el = raceItem.selectFirst("a[href*='race/result.html']");
+        if (el != null) return Optional.of(el);
+
+        // Case 2: Race overview page link (race.html)
+        el = raceItem.selectFirst("a[href*='race/race.html']");
+        if (el != null) return Optional.of(el);
+
+        // Case 3: Entry list page link (shutuba.html)
+        el = raceItem.selectFirst("a[href*='race/shutuba.html']");
+        if (el != null) return Optional.of(el);
+
+        // Case 4: Any anchor with race_id= in href
+        el = raceItem.selectFirst("a[href*='race_id=']");
+        if (el != null) return Optional.of(el);
+
+        // Case 5: Element with data-race-id attribute
+        el = raceItem.selectFirst("[data-race-id]");
+        if (el != null) return Optional.of(el);
+
+        // Case 6: Fallback to first anchor element inside race item
+        el = raceItem.selectFirst("a[href]");
+        if (el != null) return Optional.of(el);
+
+        return Optional.empty();
+    }
+
+    private String extractRaceIdFromElement(Element linkEl, String resolvedUrl) {
+        String raceId = getQueryParam(resolvedUrl, "race_id");
+        if (isValidRaceId(raceId)) {
+            return raceId;
+        }
+
+        if (linkEl.hasAttr("data-race-id")) {
+            String dataId = linkEl.attr("data-race-id").trim();
+            if (isValidRaceId(dataId)) {
+                return dataId;
+            }
+        }
+
+        Matcher matcher = RACE_ID_REGEX.matcher(resolvedUrl);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+
+        return raceId;
+    }
+
+    private List<String> getCandidateHrefs(Element raceItem) {
+        List<String> candidates = new ArrayList<>();
+        Elements links = raceItem.select("a[href]");
+        for (Element link : links) {
+            candidates.add(link.attr("href"));
+        }
+        return candidates;
     }
 
     private Element findTargetVenueBlock(Elements venueBlocks, String targetKaisaiId) {
@@ -143,10 +215,10 @@ public class RaceListParser implements Parser<RaceSummaryNode> {
             for (Element venueBlock : venueBlocks) {
                 Elements raceItems = venueBlock.select(RaceListSelectors.RACE_ITEM);
                 for (Element raceItem : raceItems) {
-                    Element canonicalLink = raceItem.selectFirst(RaceListSelectors.CANONICAL_RACE_LINK);
-                    if (canonicalLink != null) {
-                        String rawHref = canonicalLink.attr("href");
-                        String raceId = getQueryParam(resolveUrl(rawHref), "race_id");
+                    Optional<Element> linkOpt = resolveRaceLink(raceItem);
+                    if (linkOpt.isPresent()) {
+                        String rawHref = linkOpt.get().attr("href");
+                        String raceId = extractRaceIdFromElement(linkOpt.get(), resolveUrl(rawHref));
                         if (raceId != null && raceId.startsWith(cleanTargetId)) {
                             return venueBlock;
                         }
@@ -165,6 +237,23 @@ public class RaceListParser implements Parser<RaceSummaryNode> {
 
         // Fallback 2: Return first venue block
         return venueBlocks.first();
+    }
+
+    private void dumpDebugHtml(String html, String kaisaiId) {
+        try {
+            File debugDir = new File("debug");
+            if (!debugDir.exists()) {
+                debugDir.mkdirs();
+            }
+            String fileName = "race-list-" + (kaisaiId != null ? kaisaiId : "unknown") + ".html";
+            File outputFile = new File(debugDir, fileName);
+            try (FileWriter writer = new FileWriter(outputFile)) {
+                writer.write(html);
+            }
+            logger.info("Saved debug HTML to: {}", outputFile.getAbsolutePath());
+        } catch (Exception e) {
+            logger.warn("Failed to save debug HTML for kaisai_id: {}", kaisaiId, e);
+        }
     }
 
     private String extractVenueName(Element venueBlock) {

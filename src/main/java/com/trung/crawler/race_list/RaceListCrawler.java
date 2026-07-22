@@ -25,7 +25,7 @@ public class RaceListCrawler extends BaseCrawler<RaceSummaryNode, RaceSummaryInf
                         browserManager,
                         waitUtil,
                         By.cssSelector(RaceListSelectors.DATE_LIST),
-                        By.cssSelector(RaceListSelectors.RACE_ITEM + " > " + RaceListSelectors.CANONICAL_RACE_LINK)
+                        By.cssSelector(RaceListSelectors.RACE_ITEM)
                 ),
                 parser,
                 mapper);
