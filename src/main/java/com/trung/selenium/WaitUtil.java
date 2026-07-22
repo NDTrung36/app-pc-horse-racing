@@ -9,6 +9,7 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 
+//Cung cấp các explicit wait
 public class WaitUtil {
     private final WebDriver driver;
     private final Duration defaultTimeout;
@@ -46,6 +47,15 @@ public class WaitUtil {
             return wait.until(ExpectedConditions.presenceOfElementLocated(locator));
         } catch (Exception e) {
             throw new SeleniumException("Element presence timeout: " + locator, e);
+        }
+    }
+
+    public void waitDocumentReady() {
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
+            wait.until(d -> "complete".equals(((org.openqa.selenium.JavascriptExecutor) d).executeScript("return document.readyState")));
+        } catch (Exception e) {
+            throw new SeleniumException("Document readyState timeout", e);
         }
     }
 }

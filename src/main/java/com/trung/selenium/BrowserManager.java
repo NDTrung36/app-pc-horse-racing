@@ -3,6 +3,7 @@ package com.trung.selenium;
 import com.trung.exception.SeleniumException;
 import org.openqa.selenium.WebDriver;
 
+//Quản lý vòng đời trình duyệt: (open, quit, currentUrl)
 public class BrowserManager {
     private final WebDriver driver;
 

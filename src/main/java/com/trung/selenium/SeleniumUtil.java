@@ -6,6 +6,7 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
+//Các thao tác tiện ích như: click an toàn, lấy text, scroll
 public class SeleniumUtil {
     private final WebDriver driver;
     private final WaitUtil waitUtil;

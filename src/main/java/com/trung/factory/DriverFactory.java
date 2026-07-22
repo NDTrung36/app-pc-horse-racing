@@ -5,6 +5,7 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 
+//Khởi tạo và trả về WebDriver
 public class DriverFactory {
     private final SeleniumConfig seleniumConfig;
 

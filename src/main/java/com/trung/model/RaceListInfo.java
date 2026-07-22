@@ -7,18 +7,16 @@ public class RaceListInfo {
     private final String kaisaiDate;
     private final String kaisaiId;
     private final String racetrackName;
-    private final String racetrackCode;
     private final boolean nightRace;
     private final boolean gradedRace;
 
     public RaceListInfo(String raceListUrl, String kaisaiDate, String kaisaiId, 
-                        String racetrackName, String racetrackCode, 
+                        String racetrackName, 
                         boolean nightRace, boolean gradedRace) {
         this.raceListUrl = raceListUrl;
         this.kaisaiDate = kaisaiDate;
         this.kaisaiId = kaisaiId;
         this.racetrackName = racetrackName;
-        this.racetrackCode = racetrackCode;
         this.nightRace = nightRace;
         this.gradedRace = gradedRace;
     }
@@ -40,7 +38,10 @@ public class RaceListInfo {
     }
 
     public String getRacetrackCode() {
-        return racetrackCode;
+        if (kaisaiId != null && kaisaiId.length() >= 6) {
+            return kaisaiId.substring(4, 6);
+        }
+        return "";
     }
 
     public boolean isNightRace() {
@@ -71,7 +72,7 @@ public class RaceListInfo {
                 ", kaisaiDate='" + kaisaiDate + '\'' +
                 ", kaisaiId='" + kaisaiId + '\'' +
                 ", racetrackName='" + racetrackName + '\'' +
-                ", racetrackCode='" + racetrackCode + '\'' +
+                ", racetrackCode='" + getRacetrackCode() + '\'' +
                 ", nightRace=" + nightRace +
                 ", gradedRace=" + gradedRace +
                 '}';

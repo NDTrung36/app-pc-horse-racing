@@ -1,134 +1,62 @@
 package com.trung.crawler.calendar;
 
-import com.trung.exception.CalendarCrawlerException;
-import com.trung.model.RaceListInfo;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import com.trung.crawler.core.Parser;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
-public class CalendarParser {
-    private static final String CALENDAR_TABLE_SELECTOR = "table.Calendar_Table";
-    private static final String RACE_LINK_SELECTOR = "table.Calendar_Table td.HaveData a[href*='race_list.html']";
-    private static final String BASE_URL = "https://nar.netkeiba.com";
 
-    public List<RaceListInfo> parse(WebDriver driver) {
-        try {
-            driver.findElement(By.cssSelector(CALENDAR_TABLE_SELECTOR));
-        } catch (Exception e) {
-            throw new CalendarCrawlerException("Calendar table (" + CALENDAR_TABLE_SELECTOR + ") not found. Page might be in maintenance or structure changed.", e);
-        }
+// implements Parser<CalendarLinkNode>.
+// Dùng thư viện Jsoup đọc HTML và các Selector từ CalendarSelectors để rút ra danh sách List<CalendarLinkNode>
+public class CalendarParser implements Parser<CalendarLinkNode> {
+    private static final Logger logger = LoggerFactory.getLogger(CalendarParser.class);
 
-        List<WebElement> elements = driver.findElements(By.cssSelector(RACE_LINK_SELECTOR));
-        if (elements.isEmpty()) {
+    @Override
+    public List<CalendarLinkNode> parse(String html) {
+        if (html == null || html.isBlank()) {
+            logger.warn("Received empty or null HTML content for parsing.");
             return new ArrayList<>();
         }
 
-        Set<RaceListInfo> uniqueRaceList = new LinkedHashSet<>();
+        Document doc = Jsoup.parse(html);
+        Element calendarTable = doc.selectFirst(CalendarSelectors.TABLE);
+        if (calendarTable == null) {
+            logger.warn("Calendar table ({}) not found in HTML. Page may be under maintenance or structure changed.", CalendarSelectors.TABLE);
+            return new ArrayList<>();
+        }
 
-        for (WebElement element : elements) {
+        Elements linkElements = doc.select(CalendarSelectors.RACE_LINK);
+        logger.info("Found {} race link elements in calendar table.", linkElements.size());
+
+        List<CalendarLinkNode> linkNodes = new ArrayList<>();
+        for (int i = 0; i < linkElements.size(); i++) {
+            Element linkElement = linkElements.get(i);
             try {
-                String href = element.getAttribute("href");
-                if (href == null || href.isEmpty()) {
+                String href = linkElement.attr("href");
+                if (href == null || href.isBlank()) {
+                    logger.warn("Skipped race link at index {} due to missing or empty href attribute.", i);
                     continue;
                 }
 
-                String absoluteUrl = resolveUrl(href);
-                String kaisaiDate = getQueryParam(absoluteUrl, "kaisai_date");
-                String kaisaiId = getQueryParam(absoluteUrl, "kaisai_id");
+                Element jyoSpan = linkElement.selectFirst(CalendarSelectors.JYO_NAME);
+                String jyoName = jyoSpan != null ? jyoSpan.text().trim() : "";
 
-                if (kaisaiDate == null || kaisaiId == null) {
-                    continue;
-                }
+                Element parentTd = linkElement.parent();
+                String parentText = parentTd != null ? parentTd.text() : "";
+                String elementText = linkElement.text();
 
-                String racetrackName = "";
-                try {
-                    WebElement jyoNameElement = element.findElement(By.cssSelector("span.JyoName"));
-                    racetrackName = jyoNameElement.getText().trim();
-                } catch (Exception e) {
-                    // Span.JyoName text extraction failed or not found
-                }
-
-                String racetrackCode = "";
-                if (kaisaiId.length() >= 6) {
-                    racetrackCode = kaisaiId.substring(4, 6);
-                }
-
-                boolean nightRace = false;
-                boolean gradedRace = false;
-                try {
-                    WebElement parent = element.findElement(By.xpath(".."));
-                    String parentText = parent.getText();
-                    if (parentText.contains("☆")) {
-                        nightRace = true;
-                    }
-                    if (parentText.contains("Ｇ")) {
-                        gradedRace = true;
-                    }
-                } catch (Exception e) {
-                    // Fallback to element text
-                    String elementText = element.getText();
-                    if (elementText.contains("☆")) {
-                        nightRace = true;
-                    }
-                    if (elementText.contains("Ｇ")) {
-                        gradedRace = true;
-                    }
-                }
-
-                RaceListInfo info = new RaceListInfo(
-                        absoluteUrl,
-                        kaisaiDate,
-                        kaisaiId,
-                        racetrackName,
-                        racetrackCode,
-                        nightRace,
-                        gradedRace
-                );
-                uniqueRaceList.add(info);
-
+                linkNodes.add(new CalendarLinkNode(href, jyoName, parentText, elementText));
             } catch (Exception e) {
-                // Continue parsing other elements in case of transient errors
+                logger.warn("Error parsing race link element at index {}: {}.", i, e.getMessage());
             }
         }
 
-        return new ArrayList<>(uniqueRaceList);
-    }
-
-    private String resolveUrl(String url) {
-        if (url.startsWith("http://") || url.startsWith("https://")) {
-            return url;
-        }
-        if (url.startsWith("../")) {
-            return BASE_URL + url.substring(2);
-        }
-        if (url.startsWith("/")) {
-            return BASE_URL + url;
-        }
-        return BASE_URL + "/" + url;
-    }
-
-    private String getQueryParam(String url, String paramName) {
-        try {
-            URI uri = new URI(url);
-            String query = uri.getQuery();
-            if (query == null) return null;
-            String[] pairs = query.split("&");
-            for (String pair : pairs) {
-                int idx = pair.indexOf("=");
-                if (idx > 0 && pair.substring(0, idx).equals(paramName)) {
-                    return pair.substring(idx + 1);
-                }
-            }
-        } catch (URISyntaxException e) {
-            // Ignore
-        }
-        return null;
+        return linkNodes;
     }
 }

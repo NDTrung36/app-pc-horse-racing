@@ -3,6 +3,7 @@ package com.trung.config;
 import org.openqa.selenium.chrome.ChromeOptions;
 import java.time.Duration;
 
+//Cấu hình ChromeOptions, timeout, headless
 public class SeleniumConfig {
     private final boolean headless;
     private final long pageLoadTimeoutSeconds;
@@ -20,7 +21,9 @@ public class SeleniumConfig {
         ChromeOptions options = new ChromeOptions();
         
         // Disable automation banner
+        // Tắt dòng chữ
         options.setExperimentalOption("excludeSwitches", new String[]{"enable-automation"});
+        //Tắt extension
         options.setExperimentalOption("useAutomationExtension", false);
         
         // Maximize window
@@ -28,6 +31,7 @@ public class SeleniumConfig {
         
         // Headless configurable
         if (headless) {
+            //Chỉ kích hoạt chế độ chạy ngầm (Headless) khi biến headless được truyền vào là true.
             options.addArguments("--headless=new");
         }
         
