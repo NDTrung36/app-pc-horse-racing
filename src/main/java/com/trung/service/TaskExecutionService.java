@@ -16,6 +16,6 @@ public class TaskExecutionService {
     }
     
     public void shutdown() {
-        executorService.shutdownNow();
+        executorService.shutdown();
     }
 }

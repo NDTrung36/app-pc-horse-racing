@@ -6,32 +6,51 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="CENTER" spacing="10.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.trung.controller.MainController">
+<BorderPane prefHeight="620.0" prefWidth="840.0" stylesheets="@styles/app.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.trung.controller.MainController">
     <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0"/>
     </padding>
 
-    <HBox spacing="10.0" alignment="CENTER_LEFT">
-        <Label text="Year:"/>
-        <TextField fx:id="yearField" promptText="YYYY"/>
-        <Label text="Month:"/>
-        <TextField fx:id="monthField" promptText="MM"/>
-    </HBox>
+    <top>
+        <VBox fillWidth="true" spacing="10.0">
+            <GridPane hgap="10.0" maxWidth="Infinity" vgap="8.0">
+                <columnConstraints>
+                    <ColumnConstraints halignment="RIGHT" minWidth="70.0"/>
+                    <ColumnConstraints fillWidth="true" hgrow="ALWAYS"/>
+                    <ColumnConstraints halignment="RIGHT" minWidth="70.0"/>
+                    <ColumnConstraints fillWidth="true" hgrow="ALWAYS"/>
+                </columnConstraints>
 
-    <HBox spacing="10.0" alignment="CENTER_LEFT">
-        <Button fx:id="startBtn" text="Start" onAction="#onStartClick"/>
-        <Button fx:id="stopBtn" text="Stop" onAction="#onStopClick"/>
-    </HBox>
+                <Label text="Year:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                <TextField fx:id="yearField" maxWidth="Infinity" promptText="YYYY" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                <Label text="Month:" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                <TextField fx:id="monthField" maxWidth="Infinity" promptText="MM" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+            </GridPane>
 
-    <VBox spacing="5.0">
-        <Label text="Status: "/>
-        <Label fx:id="statusLabel" text="Idle" style="-fx-font-weight: bold;"/>
-    </VBox>
+            <HBox spacing="8.0">
+                <Button fx:id="startBtn" minWidth="84.0" onAction="#onStartClick" text="Start"/>
+                <Button fx:id="pauseBtn" minWidth="84.0" onAction="#onPauseClick" text="Pause"/>
+                <Button fx:id="resumeBtn" minWidth="84.0" onAction="#onResumeClick" text="Resume"/>
+                <Button fx:id="stopBtn" minWidth="84.0" onAction="#onStopClick" text="Stop"/>
+            </HBox>
 
-    <ProgressBar fx:id="progressBar" prefWidth="560.0" progress="0.0"/>
+            <VBox fillWidth="true" spacing="6.0">
+                <HBox spacing="10.0">
+                    <Label text="Status:"/>
+                    <Label fx:id="statusLabel" text="Idle"/>
+                </HBox>
+                <ProgressBar fx:id="progressBar" maxWidth="Infinity" progress="0.0"/>
+            </VBox>
+        </VBox>
+    </top>
 
-    <TextArea fx:id="logArea" prefHeight="200.0" prefWidth="560.0" editable="false"/>
-</VBox>
+    <center>
+        <TextArea fx:id="logArea" editable="false" maxWidth="Infinity" wrapText="false"/>
+    </center>
+</BorderPane>

@@ -1,0 +1,28 @@
+.root {
+    -fx-background-color: #ffffff;
+    -fx-font-size: 12px;
+}
+
+.label {
+    -fx-text-fill: #1f1f1f;
+}
+
+.button {
+    -fx-background-radius: 4;
+    -fx-padding: 6 12 6 12;
+}
+
+.text-field,
+.text-area,
+.progress-bar {
+    -fx-background-radius: 4;
+}
+
+.text-area {
+    -fx-font-family: "Consolas", "Monospaced";
+    -fx-font-size: 12px;
+}
+
+.text-area .content {
+    -fx-background-color: #ffffff;
+}

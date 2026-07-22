@@ -11,103 +11,199 @@ import com.trung.model.RaceListInfo;
 import com.trung.selenium.BrowserManager;
 import com.trung.selenium.WaitUtil;
 import org.openqa.selenium.WebDriver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
 public class CalendarCrawlTask implements Runnable {
+    private static final Logger logger = LoggerFactory.getLogger(CalendarCrawlTask.class);
+
     private final String yearStr;
     private final String monthStr;
     private final MainController controller;
-    private volatile boolean running = true;
-    private WebDriver driver;
+    private final CrawlExecutionGate gate;
+    private volatile WebDriver driver;
 
-    public CalendarCrawlTask(String yearStr, String monthStr, MainController controller) {
+    public CalendarCrawlTask(String yearStr, String monthStr, MainController controller, CrawlExecutionGate gate) {
         this.yearStr = yearStr;
         this.monthStr = monthStr;
         this.controller = controller;
+        this.gate = gate;
     }
 
     @Override
     public void run() {
+        CrawlState finalState = CrawlState.COMPLETED;
+        String finalMessage = "Completed";
         int year;
         int month;
-        try {
-            year = Integer.parseInt(yearStr != null ? yearStr.trim() : "");
-            month = Integer.parseInt(monthStr != null ? monthStr.trim() : "");
-        } catch (NumberFormatException e) {
-            controller.appendLog("Invalid year or month format.");
-            controller.updateStatus("Failed");
-            controller.onTaskCompleted();
-            return;
-        }
-
-        controller.updateStatus("Running...");
-        controller.appendLog("Starting Calendar Crawl...");
-        controller.updateProgress(0.1);
+        BrowserManager browserManager = null;
+        WaitUtil waitUtil = null;
 
         try {
-            if (!running) return;
-            controller.appendLog("Opening Chrome...");
-            SeleniumConfig config = new SeleniumConfig(false, 30);
-            DriverFactory factory = new DriverFactory(config);
-            driver = factory.createDriver();
-            BrowserManager browserManager = new BrowserManager(driver);
-            WaitUtil waitUtil = new WaitUtil(driver);
-            controller.updateProgress(0.3);
+            if (!awaitNextCheckpoint()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                return;
+            }
 
-            CalendarUrlBuilder urlBuilder = new CalendarUrlBuilder();
-            CalendarParser parser = new CalendarParser();
-            CalendarMapper mapper = new CalendarMapper();
+            try {
+                year = Integer.parseInt(yearStr != null ? yearStr.trim() : "");
+                month = Integer.parseInt(monthStr != null ? monthStr.trim() : "");
+            } catch (NumberFormatException e) {
+                finalState = CrawlState.ERROR;
+                finalMessage = "Error";
+                controller.updateStatus("Error");
+                controller.appendLog("Error: Invalid year or month format.");
+                logger.warn("Invalid year or month format.", e);
+                return;
+            }
 
-            CalendarCrawler crawler = new CalendarCrawler(driver, browserManager, waitUtil, urlBuilder, parser, mapper);
+            if (!awaitNextCheckpoint()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                return;
+            }
 
-            if (!running) return;
-            controller.appendLog("Opening Calendar...");
-            controller.appendLog("Waiting document ready...");
-            controller.appendLog("Parsing HTML...");
+            controller.updateStatus("Opening Chrome...");
+            controller.updateProgress(0.10);
+            driver = new DriverFactory(new SeleniumConfig(false, 30)).createDriver();
+            browserManager = new BrowserManager(driver);
+            waitUtil = new WaitUtil(driver);
 
-            List<RaceListInfo> result = crawler.crawl(year, month);
-            controller.updateProgress(0.9);
+            if (!awaitNextCheckpoint()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                return;
+            }
 
-            if (!running) return;
-            controller.appendLog("Found " + result.size() + " Race List");
-            for (RaceListInfo info : result) {
-                controller.appendLog(info.getKaisaiDate());
-                controller.appendLog(info.getRacetrackName());
-                controller.appendLog(info.getRaceListUrl());
-                controller.appendLog("");
+            controller.updateStatus("Opening Calendar...");
+            controller.updateProgress(0.15);
+
+            CalendarCrawler calendarCrawler = new CalendarCrawler(
+                    driver,
+                    browserManager,
+                    waitUtil,
+                    new CalendarUrlBuilder(),
+                    new CalendarParser(),
+                    new CalendarMapper()
+            );
+
+            if (!awaitNextCheckpoint()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                return;
+            }
+
+            controller.updateStatus("Parsing Calendar...");
+            List<RaceListInfo> raceListInfos = calendarCrawler.crawl(year, month);
+
+            if (!awaitNextCheckpoint()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                return;
+            }
+
+            controller.updateStatus("Found " + raceListInfos.size() + " Race List");
+            controller.appendLog("Found " + raceListInfos.size() + " Race List");
+            controller.updateProgress(0.20);
+
+            if (raceListInfos.isEmpty()) {
+                finalState = CrawlState.COMPLETED;
+                finalMessage = "Completed";
+                return;
+            }
+
+            RaceListCrawlTask raceListTask = new RaceListCrawlTask(
+                    controller,
+                    driver,
+                    browserManager,
+                    waitUtil,
+                    gate
+            );
+            raceListTask.crawl(raceListInfos);
+
+            if (gate.isStopRequested()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                return;
             }
 
             controller.updateProgress(1.0);
             controller.updateStatus("Completed");
-            controller.appendLog("Completed");
-
         } catch (Exception e) {
-            if (!running) {
-                controller.appendLog("Task was cancelled.");
-                controller.updateStatus("Stopped");
+            if (gate.isStopRequested()) {
+                finalState = CrawlState.STOPPED;
+                finalMessage = "Stopped";
+                logger.info("Calendar crawl cancelled.");
             } else {
-                controller.appendLog("Error: " + e.getMessage());
+                finalState = CrawlState.ERROR;
+                finalMessage = "Error";
                 controller.updateStatus("Error");
+                controller.appendLog("Error: " + resolveErrorMessage(e));
+                logger.error("Calendar crawl failed.", e);
             }
         } finally {
-            if (driver != null) {
-                try {
-                    driver.quit();
-                } catch (Exception ignored) {
-                }
-            }
-            controller.onTaskCompleted();
+            closeDriver();
+            appendFinalLog(finalState);
+            controller.onTaskFinished(finalState, finalMessage);
         }
     }
 
-    public void cancel() {
-        this.running = false;
+    public boolean pause() {
+        return gate.pause();
+    }
+
+    public boolean resume() {
+        return gate.resume();
+    }
+
+    public boolean cancel() {
+        boolean accepted = gate.stop();
+        closeDriver();
+        return accepted;
+    }
+
+    private boolean awaitNextCheckpoint() {
+        return gate.awaitIfPausedOrStopped();
+    }
+
+    private void appendFinalLog(CrawlState finalState) {
+        switch (finalState) {
+            case COMPLETED -> controller.appendLog("Task Completed");
+            case STOPPED -> controller.appendLog("Task Stopped");
+            case ERROR -> controller.appendLog("Task Failed");
+            default -> {
+            }
+        }
+    }
+
+    private void closeDriver() {
         if (driver != null) {
             try {
                 driver.quit();
             } catch (Exception ignored) {
+            } finally {
+                driver = null;
             }
         }
+    }
+
+    private String resolveErrorMessage(Throwable throwable) {
+        if (throwable == null) {
+            return "Unknown error";
+        }
+
+        Throwable current = throwable;
+        while (current.getCause() != null && current.getCause() != current) {
+            current = current.getCause();
+        }
+
+        String message = current.getMessage();
+        if (message == null || message.isBlank()) {
+            message = throwable.getClass().getSimpleName();
+        }
+        return message;
     }
 }
