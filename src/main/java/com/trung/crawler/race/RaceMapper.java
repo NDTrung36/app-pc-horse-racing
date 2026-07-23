@@ -257,7 +257,7 @@ public class RaceMapper implements Mapper<RaceNode, RaceInfo> {
             row.setGate(rawRow.getRawGate());
             row.setHorseNumber(rawRow.getRawHorseNumber());
             row.setHorseName(rawRow.getRawHorseName());
-            row.setHorseUrl(rawRow.getRawHorseUrl());
+            row.setHorseUrl(normalizeHorseUrl(rawRow.getRawHorseUrl()));
             row.setSexAge(rawRow.getRawSexAge());
             row.setJockeyName(rawRow.getRawJockeyName());
             row.setJockeyWeight(rawRow.getRawJockeyWeight());
@@ -322,5 +322,19 @@ public class RaceMapper implements Mapper<RaceNode, RaceInfo> {
         } else {
             row.setHorseWeight(rawWeight);
         }
+    }
+
+    private String normalizeHorseUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            return null;
+        }
+        String trimmed = rawUrl.trim();
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        if (trimmed.startsWith("/")) {
+            return "https://db.netkeiba.com" + trimmed;
+        }
+        return "https://db.netkeiba.com/" + trimmed;
     }
 }

@@ -13,14 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-//Chỉ parse HTML bằng Jsoup.
-//
-//Đầu ra:
-//
-//- RaceNode
-//- RaceResultRowNode
-//- RefundNode
-//- CornerNode
+
 public class RaceParser implements Parser<RaceNode> {
     private static final Logger logger = LoggerFactory.getLogger(RaceParser.class);
 
@@ -61,23 +54,12 @@ public class RaceParser implements Parser<RaceNode> {
         RaceNode node = new RaceNode();
 
         extractRaceIds(doc, html, node);
-
-        logger.info("Parsing race header...");
         parseHeader(doc, node);
-
-        logger.info("Parsing race metadata...");
         parseMetadata(doc, node);
-
-        logger.info("Parsing result table...");
         parseResultRows(doc, node);
-
-        logger.info("Parsing refund...");
         parseRefund(doc, node);
-
-        logger.info("Parsing corner...");
         parseCorner(doc, node);
 
-        logger.info("Parsed RaceNode");
         return List.of(node);
     }
 
@@ -202,7 +184,7 @@ public class RaceParser implements Parser<RaceNode> {
             Element jockeyLink = tr.selectFirst("td.Jockey a");
             if (jockeyLink != null) {
                 row.setRawJockeyName(jockeyLink.text().trim());
-                row.setRawHorseUrl(jockeyLink.attr("href").trim());
+                row.setRawJockeyUrl(jockeyLink.attr("href").trim());
             }
 
             Elements raceTimeSpans = tr.select("td.Time span.RaceTime");

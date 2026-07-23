@@ -50,6 +50,49 @@ class HorseMapperTest {
     }
 
     @Test
+    void map_SexAgeCoatColor_WithLeadingSpacesAndStatus_MapsCorrectly() {
+        // "　牡4歳　黒鹿毛" -> MALE, 4歳, 黒鹿毛
+        HorseNode node1 = new HorseNode();
+        node1.getProfileNode().setRawSexAgeColor("　牡4歳　黒鹿毛");
+        HorseInfo info1 = mapper.map(node1);
+        assertEquals("MALE", info1.getProfile().getSex());
+        assertEquals("4歳", info1.getProfile().getAge());
+        assertEquals("黒鹿毛", info1.getProfile().getCoatColor());
+
+        // "　牝6歳　栗毛" -> FEMALE, 6歳, 栗毛
+        HorseNode node2 = new HorseNode();
+        node2.getProfileNode().setRawSexAgeColor("　牝6歳　栗毛");
+        HorseInfo info2 = mapper.map(node2);
+        assertEquals("FEMALE", info2.getProfile().getSex());
+        assertEquals("6歳", info2.getProfile().getAge());
+        assertEquals("栗毛", info2.getProfile().getCoatColor());
+
+        // "抹消　牝2歳　鹿毛" -> FEMALE, 2歳, 鹿毛
+        HorseNode node3 = new HorseNode();
+        node3.getProfileNode().setRawSexAgeColor("抹消　牝2歳　鹿毛");
+        HorseInfo info3 = mapper.map(node3);
+        assertEquals("FEMALE", info3.getProfile().getSex());
+        assertEquals("2歳", info3.getProfile().getAge());
+        assertEquals("鹿毛", info3.getProfile().getCoatColor());
+
+        // "　セン5歳　青毛" -> GELDING, 5歳, 青毛
+        HorseNode node4 = new HorseNode();
+        node4.getProfileNode().setRawSexAgeColor("　セン5歳　青毛");
+        HorseInfo info4 = mapper.map(node4);
+        assertEquals("GELDING", info4.getProfile().getSex());
+        assertEquals("5歳", info4.getProfile().getAge());
+        assertEquals("青毛", info4.getProfile().getCoatColor());
+
+        // "　セ7歳　芦毛" -> GELDING, 7歳, 芦毛
+        HorseNode node5 = new HorseNode();
+        node5.getProfileNode().setRawSexAgeColor("　セ7歳　芦毛");
+        HorseInfo info5 = mapper.map(node5);
+        assertEquals("GELDING", info5.getProfile().getSex());
+        assertEquals("7歳", info5.getProfile().getAge());
+        assertEquals("芦毛", info5.getProfile().getCoatColor());
+    }
+
+    @Test
     void map_Birthday_MapsToLocalDate() {
         LocalDate date = mapper.parseDate("2024年2月17日");
         assertNotNull(date);

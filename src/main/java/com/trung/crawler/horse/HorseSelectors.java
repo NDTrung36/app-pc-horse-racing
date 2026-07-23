@@ -9,8 +9,8 @@ public class HorseSelectors {
     public static final String TRAINER_LINK = "a[href*='/trainer/']";
     public static final String OWNER_LINK = "a[href*='/owner/']";
     public static final String BREEDER_LINK = "a[href*='/breeder/']";
-    public static final String RACE_HISTORY_TABLE = "#HorseInfo table.db_h_race_results";
-    public static final String PEDIGREE_TABLE = "#horse_pedigree_box table.blood_table";
+    public static final String RACE_HISTORY_TABLE = "table.db_h_race_results";
+    public static final String PEDIGREE_TABLE = "table.blood_table";
 
     private HorseSelectors() {
     }

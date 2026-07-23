@@ -166,4 +166,87 @@ class HorseParserTest {
         sb.append("</body></html>");
         return sb.toString();
     }
+
+    // BUG 1: horseId from setCurrentUrl when DOM has no 通算成績 link
+    @Test
+    void parse_HorseId_ResolvedFromSetCurrentUrl() {
+        String html = "<html><body id='horse_detail' class='db'>" +
+                "<div class='horse_title'><h1>テスト馬</h1></div>" +
+                "<table class='db_prof_table'><tbody>" +
+                "<tr><th>生年月日</th><td>2022年3月10日</td></tr>" +
+                "</tbody></table>" +
+                "</body></html>";
+
+        parser.setCurrentUrl("https://db.netkeiba.com/horse/2022102162/");
+        List<HorseNode> nodes = parser.parse(html);
+
+        assertEquals(1, nodes.size());
+        assertEquals("2022102162", nodes.get(0).getProfileNode().getHorseId(),
+                "HorseId must be extracted from setCurrentUrl when DOM link is absent");
+    }
+
+    // BUG 2: owner label with ideographic space (\u3000)
+    @Test
+    void parse_Owner_WithFullWidthSpace_ParsedCorrectly() {
+        String html = "<html><body id='horse_detail' class='db'>" +
+                "<div class='horse_title'><h1>テスト馬</h1></div>" +
+                "<table class='db_prof_table'><tbody>" +
+                "<tr><th>\u99ac\u4e3b</th><td><a href='/owner/099031/'>蓑島竜一</a></td></tr>" +
+                "</tbody></table>" +
+                "</body></html>";
+
+        List<HorseNode> nodes = parser.parse(html);
+
+        assertEquals(1, nodes.size());
+        assertEquals("蓑島竜一", nodes.get(0).getProfileNode().getRawOwnerText(),
+                "Owner must be parsed even when th label contains ideographic/NBSP spaces");
+        assertEquals("/owner/099031/", nodes.get(0).getProfileNode().getRawOwnerHref());
+    }
+
+    // BUG 3/4: Race History found without #HorseInfo wrapper
+    @Test
+    void parse_RaceHistory_FoundWithoutHorseInfoWrapper() {
+        String html = "<html><body id='horse_detail' class='db'>" +
+                "<div class='horse_title'><h1>テスト馬</h1></div>" +
+                "<table class='db_prof_table'><tbody>" +
+                "<tr><th>生年月日</th><td>2024年1月1日</td></tr>" +
+                "</tbody></table>" +
+                "<table class='db_h_race_results'>" +
+                "<thead><tr><th>日付</th><th>レース名</th><th>着順</th><th>騎手</th><th>距離</th><th>馬場</th><th>タイム</th></tr></thead>" +
+                "<tbody><tr>" +
+                "<td>2026/07/21</td>" +
+                "<td><a href='/race/202630072105/'>2歳未勝利</a></td>" +
+                "<td>1</td>" +
+                "<td><a href='/jockey/result/recent/a05df/'>阿部龍</a></td>" +
+                "<td>ダ1000</td><td>良</td><td>1:01.9</td>" +
+                "</tr></tbody></table>" +
+                "</body></html>";
+
+        List<HorseNode> nodes = parser.parse(html);
+
+        assertEquals(1, nodes.size());
+        assertFalse(nodes.get(0).getRaceHistoryNodes().isEmpty(),
+                "Race history must be parsed when table.db_h_race_results exists outside #HorseInfo");
+        assertEquals("ダ1000", nodes.get(0).getRaceHistoryNodes().get(0).getRawDistance());
+    }
+
+    @Test
+    void parse_SexAgeColor_OutsideHorseTitle_ParsedSuccessfully() {
+        // p.txt_01 is a sibling of div.horse_title under div.db_head_name
+        String html = "<html><body id='horse_detail' class='db'>" +
+                "<div class='db_head'><div class='db_head_name'>" +
+                "<div class='horse_title'><h1>キタサンブラック</h1></div>" +
+                "<p class='txt_01'>牡7歳 鹿毛</p>" +
+                "</div></div>" +
+                "<table class='db_prof_table'><tbody>" +
+                "<tr><th>生年月日</th><td>2012年3月10日</td></tr>" +
+                "</tbody></table>" +
+                "</body></html>";
+
+        List<HorseNode> nodes = parser.parse(html);
+
+        assertEquals(1, nodes.size());
+        assertEquals("キタサンブラック", nodes.get(0).getProfileNode().getHorseName());
+        assertEquals("牡7歳 鹿毛", nodes.get(0).getProfileNode().getRawSexAgeColor());
+    }
 }

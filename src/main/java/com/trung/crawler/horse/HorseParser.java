@@ -6,13 +6,28 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class HorseParser implements Parser<HorseNode> {
-    private static final Pattern HORSE_ID_PATTERN = Pattern.compile("/horse/(\\d{10})/?");
+    private static final Logger logger = LoggerFactory.getLogger(HorseParser.class);
+
+    /** Matches /horse/2022102162/ or /horse/2022102162 (with or without trailing slash) */
+    private static final Pattern HORSE_ID_PATTERN = Pattern.compile("/horse/(\\d+)/?");
+
+    /**
+     * The URL being crawled, injected by HorseCrawler before parse() is called.
+     * Used as the primary source for horseId extraction.
+     */
+    private String currentUrl;
+
+    public void setCurrentUrl(String currentUrl) {
+        this.currentUrl = currentUrl;
+    }
 
     @Override
     public List<HorseNode> parse(String html) {
@@ -35,7 +50,48 @@ public class HorseParser implements Parser<HorseNode> {
         parsePedigree(doc, horseNode.getPedigreeNode());
         parseRaceHistory(doc, horseNode.getRaceHistoryNodes());
 
+        // BUG 1 FIX: Prefer horseId from URL (canonical, always available)
+        // DOM-based horseId (from 通算成績 link) is only a fallback
+        resolveHorseId(horseNode.getProfileNode(), doc);
+
         return List.of(horseNode);
+    }
+
+    /**
+     * Resolves Horse ID with priority:
+     * 1. Extracted from currentUrl (most reliable — always present)
+     * 2. Extracted from canonical <link rel="canonical"> in <head>
+     * 3. Extracted from 通算成績 anchor in DOM (fallback, set by parseProfile)
+     */
+    private void resolveHorseId(HorseProfileNode profileNode, Document doc) {
+        // Priority 1: from the URL that was navigated to
+        if (currentUrl != null && !currentUrl.isBlank()) {
+            Matcher m = HORSE_ID_PATTERN.matcher(currentUrl);
+            if (m.find()) {
+                profileNode.setHorseId(m.group(1));
+                logger.debug("HorseId resolved from currentUrl: {}", profileNode.getHorseId());
+                return;
+            }
+        }
+
+        // Priority 2: canonical link tag
+        Element canonical = doc.selectFirst("link[rel=canonical]");
+        if (canonical != null) {
+            String href = canonical.attr("href");
+            Matcher m = HORSE_ID_PATTERN.matcher(href);
+            if (m.find()) {
+                profileNode.setHorseId(m.group(1));
+                logger.debug("HorseId resolved from canonical link: {}", profileNode.getHorseId());
+                return;
+            }
+        }
+
+        // Priority 3: already set by parseProfile from 通算成績 anchor (do nothing)
+        if (profileNode.getHorseId() != null && !profileNode.getHorseId().isBlank()) {
+            logger.debug("HorseId resolved from 通算成績 DOM anchor: {}", profileNode.getHorseId());
+        } else {
+            logger.warn("HorseId could not be resolved. currentUrl={}", currentUrl);
+        }
     }
 
     private void parseHeader(Document doc, HorseProfileNode profileNode) {
@@ -45,11 +101,15 @@ public class HorseParser implements Parser<HorseNode> {
             if (h1 != null) {
                 profileNode.setHorseName(h1.text().trim());
             }
+        }
 
-            Element txt01 = titleBox.select(".txt_01").first();
-            if (txt01 != null) {
-                profileNode.setRawSexAgeColor(txt01.text().trim());
-            }
+        Element txt01 = doc.select(".txt_01").first();
+        if (txt01 != null) {
+            String text = txt01.text().trim();
+            profileNode.setRawSexAgeColor(text);
+            logger.info("DEBUG Log 1 - rawSexAgeColor: '{}' (outerHtml: '{}')", text, txt01.outerHtml());
+        } else {
+            logger.info("DEBUG Log 1 - txt01 (.txt_01) element is NULL!");
         }
     }
 
@@ -67,8 +127,12 @@ public class HorseParser implements Parser<HorseNode> {
                 continue;
             }
 
-            String thText = th.text().trim();
+            // BUG 2 FIX: Normalize th text to handle full-width spaces (\u3000),
+            // non-breaking spaces (\u00a0), and other whitespace variants.
+            String thText = normalizeJapanese(th.text());
             String tdText = td.text().trim();
+
+            logger.debug("Profile row key='{}' value='{}'", thText, tdText);
 
             if (thText.contains("生年月日")) {
                 profileNode.setRawBirthday(tdText);
@@ -100,6 +164,7 @@ public class HorseParser implements Parser<HorseNode> {
                 profileNode.setRawNarEarnings(tdText);
             } else if (thText.contains("通算成績")) {
                 profileNode.setRawCareer(tdText);
+                // Fallback: extract horseId from DOM link (will be overridden by resolveHorseId if currentUrl is set)
                 Element a = td.select("a[href*='/horse/']").first();
                 if (a != null) {
                     Matcher m = HORSE_ID_PATTERN.matcher(a.attr("href"));
@@ -154,6 +219,7 @@ public class HorseParser implements Parser<HorseNode> {
     private void parseRaceHistory(Document doc, List<HorseRaceHistoryNode> raceHistoryNodes) {
         Element raceTable = doc.select(HorseSelectors.RACE_HISTORY_TABLE).first();
         if (raceTable == null) {
+            logger.info("Race history table not found in HTML (horse may have no race history).");
             return;
         }
 
@@ -220,5 +286,23 @@ public class HorseParser implements Parser<HorseNode> {
 
             raceHistoryNodes.add(node);
         }
+
+        logger.info("Parsed {} race history rows.", raceHistoryNodes.size());
+    }
+
+    /**
+     * Normalize Japanese text by replacing full-width spaces (\u3000), non-breaking spaces (\u00a0),
+     * and other whitespace variants to regular space, then trim.
+     * This ensures th labels like "馬\u3000主" or "馬\u00a0主" still match "馬主".
+     */
+    private String normalizeJapanese(String text) {
+        if (text == null) return "";
+        return text
+                .replace('\u3000', ' ')   // ideographic space
+                .replace('\u00a0', ' ')   // non-breaking space
+                .replace('\u2002', ' ')   // en space
+                .replace('\u2003', ' ')   // em space
+                .replaceAll("\\s+", " ")  // collapse remaining
+                .trim();
     }
 }

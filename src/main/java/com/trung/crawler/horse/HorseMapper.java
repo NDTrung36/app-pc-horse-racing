@@ -6,6 +6,9 @@ import com.trung.model.HorsePedigree;
 import com.trung.model.HorseProfile;
 import com.trung.model.HorseRaceHistory;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -15,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class HorseMapper implements Mapper<HorseNode, HorseInfo> {
+    private static final Logger logger = LoggerFactory.getLogger(HorseMapper.class);
 
     private static final Pattern TRAINER_ID_PATTERN = Pattern.compile("/trainer/(\\d+)/?");
     private static final Pattern OWNER_ID_PATTERN = Pattern.compile("/owner/(\\d+)/?");
@@ -24,6 +28,9 @@ public class HorseMapper implements Mapper<HorseNode, HorseInfo> {
     private static final Pattern JOCKEY_ID_PATTERN = Pattern.compile("/jockey/(?:result/recent/)?([a-zA-Z0-9]+)/?");
     private static final Pattern MONEY_PATTERN = Pattern.compile("([\\d,]+(?:\\.\\d+)?)\\s*万円");
     private static final Pattern BIRTHDAY_PATTERN = Pattern.compile("(\\d{4})年(\\d{1,2})月(\\d{1,2})日");
+
+    private static final Pattern AGE_PATTERN = Pattern.compile("(\\d+歳)");
+    private static final Pattern COAT_COLOR_PATTERN = Pattern.compile("(栃栗毛|黒鹿毛|青鹿毛|鹿毛|栗毛|青毛|芦毛|白毛)");
 
     @Override
     public HorseInfo map(HorseNode node) {
@@ -52,35 +59,9 @@ public class HorseMapper implements Mapper<HorseNode, HorseInfo> {
 
         // Sex, Age, CoatColor
         String rawSexAgeColor = profileNode.getRawSexAgeColor();
-        if (rawSexAgeColor != null && !rawSexAgeColor.isBlank()) {
-            String[] parts = rawSexAgeColor.split("[\\s\\u3000]+");
-            if (parts.length > 0) {
-                String sexPart = parts[0];
-                if (sexPart.startsWith("牡")) {
-                    profile.setSex("MALE");
-                } else if (sexPart.startsWith("牝")) {
-                    profile.setSex("FEMALE");
-                } else if (sexPart.startsWith("セ")) {
-                    profile.setSex("GELDING");
-                } else {
-                    profile.setSex(sexPart);
-                }
-
-                // Extract age from sexPart e.g. "牡2歳" -> age = "2歳"
-                Matcher ageMatcher = Pattern.compile("(\\d+歳)").matcher(sexPart);
-                if (ageMatcher.find()) {
-                    profile.setAge(ageMatcher.group(1));
-                } else if (parts.length > 1 && parts[1].contains("歳")) {
-                    profile.setAge(parts[1]);
-                }
-            }
-
-            if (parts.length > 1 && !parts[1].contains("歳")) {
-                profile.setCoatColor(parts[1]);
-            } else if (parts.length > 2) {
-                profile.setCoatColor(parts[2]);
-            }
-        }
+        profile.setSex(mapSex(rawSexAgeColor));
+        profile.setAge(mapAge(rawSexAgeColor));
+        profile.setCoatColor(mapCoatColor(rawSexAgeColor));
 
         // Birthday
         profile.setBirthday(parseDate(profileNode.getRawBirthday()));
@@ -100,6 +81,44 @@ public class HorseMapper implements Mapper<HorseNode, HorseInfo> {
         // Money
         profile.setJraEarnings(parseMoney(profileNode.getRawJraEarnings()));
         profile.setNarEarnings(parseMoney(profileNode.getRawNarEarnings()));
+    }
+
+    public String mapSex(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        if (raw.contains("牝")) {
+            return "FEMALE";
+        }
+        if (raw.contains("牡")) {
+            return "MALE";
+        }
+        if (raw.contains("セン") || raw.contains("セ")) {
+            return "GELDING";
+        }
+        return null;
+    }
+
+    public String mapAge(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        Matcher matcher = AGE_PATTERN.matcher(raw);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
+    }
+
+    public String mapCoatColor(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        Matcher matcher = COAT_COLOR_PATTERN.matcher(raw);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
     }
 
     private void mapPedigree(HorsePedigreeNode pedigreeNode, HorsePedigree pedigree) {

@@ -50,6 +50,19 @@ public class WaitUtil {
         }
     }
 
+    /**
+     * Wait for element presence with a custom timeout.
+     * Use this for optional elements to avoid blocking for the full defaultTimeout.
+     */
+    public WebElement waitPresenceWithTimeout(By locator, Duration timeout) {
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, timeout);
+            return wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+        } catch (Exception e) {
+            throw new SeleniumException("Element presence timeout: " + locator, e);
+        }
+    }
+
     public void waitDocumentReady() {
         try {
             WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);

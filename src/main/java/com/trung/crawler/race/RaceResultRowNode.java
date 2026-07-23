@@ -8,6 +8,7 @@ public class RaceResultRowNode {
     private String rawHorseUrl;
     private String rawSexAge;
     private String rawJockeyName;
+    private String rawJockeyUrl;
     private String rawJockeyWeight;
     private String rawTime;
     private String rawMargin;
@@ -40,6 +41,9 @@ public class RaceResultRowNode {
 
     public String getRawJockeyName() { return rawJockeyName; }
     public void setRawJockeyName(String rawJockeyName) { this.rawJockeyName = rawJockeyName; }
+
+    public String getRawJockeyUrl() { return rawJockeyUrl; }
+    public void setRawJockeyUrl(String rawJockeyUrl) { this.rawJockeyUrl = rawJockeyUrl; }
 
     public String getRawJockeyWeight() { return rawJockeyWeight; }
     public void setRawJockeyWeight(String rawJockeyWeight) { this.rawJockeyWeight = rawJockeyWeight; }

@@ -9,7 +9,7 @@ public class SeleniumConfig {
     private final long pageLoadTimeoutSeconds;
 
     public SeleniumConfig() {
-        this(false, 30);
+        this(false, 60);
     }
 
     public SeleniumConfig(boolean headless, long pageLoadTimeoutSeconds) {

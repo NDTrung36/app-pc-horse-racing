@@ -20,7 +20,7 @@ public class RaceCrawler extends BaseCrawler<RaceNode, RaceInfo> {
     }
 
     public RaceCrawler(WebDriver driver, BrowserManager browserManager, WaitUtil waitUtil,
-                       RaceParser parser, RaceMapper mapper) {
+                        RaceParser parser, RaceMapper mapper) {
         super(new SeleniumHtmlProvider(
                         driver,
                         browserManager,
@@ -46,8 +46,8 @@ public class RaceCrawler extends BaseCrawler<RaceNode, RaceInfo> {
         }
 
         logger.info("Starting race crawl for URL: {}", url);
-        logger.info("Opening race page...");
-        logger.info("Waiting race table...");
+        logger.info("Opening page: {}", url);
+        logger.info("Waiting for result table...");
 
         List<RaceInfo> results = super.crawl(url);
         if (results == null || results.isEmpty()) {
