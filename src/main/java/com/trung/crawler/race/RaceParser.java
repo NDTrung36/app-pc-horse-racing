@@ -13,7 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
+//Chỉ parse HTML bằng Jsoup.
+//
+//Đầu ra:
+//
+//- RaceNode
+//- RaceResultRowNode
+//- RefundNode
+//- CornerNode
 public class RaceParser implements Parser<RaceNode> {
     private static final Logger logger = LoggerFactory.getLogger(RaceParser.class);
 

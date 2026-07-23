@@ -1,5 +1,5 @@
 package com.trung.config;
 
 public class AppConfig {
-    public static final int THREAD_POOL_SIZE = 2;
+    public static final int THREAD_POOL_SIZE = 5;
 }
