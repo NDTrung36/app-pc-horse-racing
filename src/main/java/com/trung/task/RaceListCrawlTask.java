@@ -392,15 +392,13 @@ public class RaceListCrawlTask {
         controller.appendLog(profile != null && profile.getBirthday() != null ? profile.getBirthday().toString() : "");
 
         controller.appendLog("Trainer");
-        String trainerId = profile != null ? safeText(profile.getTrainerId()) : "";
-        String trainerName = profile != null ? safeText(profile.getTrainerName()) : "";
-        controller.appendLog((trainerId + " " + trainerName).trim());
+        controller.appendLog(formatIdAndName(profile != null ? profile.getTrainerId() : null, profile != null ? profile.getTrainerName() : null));
 
         controller.appendLog("Owner");
-        controller.appendLog(safeText(profile != null ? profile.getOwnerId() : ""));
+        controller.appendLog(formatIdAndName(profile != null ? profile.getOwnerId() : null, profile != null ? profile.getOwnerName() : null));
 
         controller.appendLog("Breeder");
-        controller.appendLog(safeText(profile != null ? profile.getBreederId() : ""));
+        controller.appendLog(formatIdAndName(profile != null ? profile.getBreederId() : null, profile != null ? profile.getBreederName() : null));
 
         // Race History Section
         controller.appendLog(ITEM_SEPARATOR);
@@ -474,6 +472,18 @@ public class RaceListCrawlTask {
             message = throwable.getClass().getSimpleName();
         }
         return message;
+    }
+
+    private String formatIdAndName(String id, String name) {
+        String safeId = safeText(id);
+        String safeName = safeText(name);
+        if (!safeId.isEmpty() && !safeName.isEmpty()) {
+            return safeId + " " + safeName;
+        }
+        if (!safeName.isEmpty()) {
+            return safeName;
+        }
+        return safeId;
     }
 
     private String safeText(String value) {
