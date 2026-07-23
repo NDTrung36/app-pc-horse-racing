@@ -170,7 +170,7 @@ public class TrainerMapper implements Mapper<TrainerNode, TrainerInfo> {
         if (text == null || text.isBlank()) {
             return null;
         }
-        String cleaned = text.replaceAll("\\([^)]*\\)", "");
+        String cleaned = text.replaceAll("[\\(（][^\\)）]*[\\)）]", "");
         Matcher matcher = WIN_COUNT_PATTERN.matcher(cleaned);
         int totalWins = 0;
         boolean foundAny = false;

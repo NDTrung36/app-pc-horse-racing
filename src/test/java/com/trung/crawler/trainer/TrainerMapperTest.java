@@ -118,6 +118,14 @@ class TrainerMapperTest {
     }
 
     @Test
+    void parseWins_VariousFormats_ParsesSuccessfully() {
+        assertEquals(5, mapper.parseWins("JRA 0勝(0勝) 地方 5勝(341勝)"));
+        assertEquals(5, mapper.parseWins("JRA 0勝（0勝） 地方 5勝（341勝）"));
+        assertEquals(193, mapper.parseWins("JRA 0勝 地方 193勝"));
+        assertNull(mapper.parseWins(null));
+    }
+
+    @Test
     void parseMoney_VariousFormats_ParsesSuccessfully() {
         assertEquals(new BigDecimal("4400000"), mapper.parseMoney("440万円"));
         assertEquals(BigDecimal.ZERO, mapper.parseMoney("0"));

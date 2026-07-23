@@ -113,6 +113,43 @@ class TrainerParserTest {
         assertTrue(history.isEmpty());
     }
 
+    @Test
+    void parseHistory_WithoutTheadOrTbody_ParsesHeaderAndRowsCorrectly() {
+        String html = "<html><body class='db'>" +
+                "<table class='nk_tb_common race_table_01'>" +
+                "<tr>" +
+                "<th>日付</th><th>開催</th><th>天気</th><th>R</th><th>レース名</th>" +
+                "<th>頭数</th><th>枠番</th><th>馬番</th><th>単勝</th><th>人気</th>" +
+                "<th>着順</th><th>馬名</th><th>騎手</th><th>斤量</th><th>距離</th>" +
+                "<th>馬場</th><th>タイム</th><th>着差</th><th>通過</th><th>上り</th>" +
+                "<th>馬体重</th><th>勝ち馬</th><th>賞金(万円)</th>" +
+                "</tr>" +
+                "<tr>" +
+                "<td>2026/07/22</td>" +
+                "<td><a href='/race/202630072209/'>浦和</a></td>" +
+                "<td>晴</td><td>9</td>" +
+                "<td><a href='/race/202630072209/'>特選</a></td>" +
+                "<td>9</td><td>4</td><td>4</td><td>9.7</td><td>5</td>" +
+                "<td>5</td>" +
+                "<td><a href='/horse/2022109056/'>マツリダ</a></td>" +
+                "<td><a href='/jockey/result/recent/a05aa/'>矢野貴</a></td>" +
+                "<td>54</td><td>ダ1200</td><td>良</td><td>1:14.6</td>" +
+                "<td>0.9</td><td>8-8</td><td>37.2</td><td>462(-2)</td>" +
+                "<td><a href='/horse/2020102779/'>トモエ</a></td><td>4.5</td>" +
+                "</tr>" +
+                "</table></body></html>";
+        Document doc = Jsoup.parse(html);
+
+        List<TrainerRaceHistoryNode> history = parser.parseHistory(doc);
+        assertNotNull(history);
+        assertEquals(1, history.size());
+        TrainerRaceHistoryNode node = history.get(0);
+        assertEquals("2026/07/22", node.getRawDate());
+        assertEquals("マツリダ", node.getRawHorseName());
+        assertEquals("5", node.getRawFinish());
+        assertEquals("特選", node.getRawRaceName());
+    }
+
     private String createSampleTrainerProfileHtml() {
         return "<html><body class='db'>" +
                 "<div class='db_head'><div class='db_head_name'><div class='Name'>" +

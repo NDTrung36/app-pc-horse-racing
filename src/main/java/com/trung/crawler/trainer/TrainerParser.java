@@ -156,6 +156,9 @@ public class TrainerParser implements Parser<TrainerNode> {
 
         // Header-driven column mapping
         Elements ths = raceTable.select("thead tr th");
+        if (ths.isEmpty()) {
+            ths = raceTable.select("tr th");
+        }
         Map<String, Integer> colMap = new HashMap<>();
 
         for (int i = 0; i < ths.size(); i++) {
@@ -187,6 +190,9 @@ public class TrainerParser implements Parser<TrainerNode> {
 
         List<TrainerRaceHistoryNode> historyNodes = new ArrayList<>();
         Elements trs = raceTable.select("tbody tr");
+        if (trs.isEmpty()) {
+            trs = raceTable.select("tr");
+        }
 
         for (Element tr : trs) {
             Elements tds = tr.select("td");
