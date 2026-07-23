@@ -11,6 +11,9 @@ import com.trung.crawler.race.RaceParser;
 import com.trung.crawler.race_list.RaceListCrawler;
 import com.trung.crawler.race_list.RaceListMapper;
 import com.trung.crawler.race_list.RaceListParser;
+import com.trung.crawler.trainer.TrainerCrawler;
+import com.trung.crawler.trainer.TrainerMapper;
+import com.trung.crawler.trainer.TrainerParser;
 import com.trung.model.CornerInfo;
 import com.trung.model.HorseInfo;
 import com.trung.model.HorsePedigree;
@@ -21,6 +24,9 @@ import com.trung.model.RaceListInfo;
 import com.trung.model.RaceResultRow;
 import com.trung.model.RaceSummaryInfo;
 import com.trung.model.RefundInfo;
+import com.trung.model.TrainerInfo;
+import com.trung.model.TrainerProfile;
+import com.trung.model.TrainerRaceHistory;
 import com.trung.selenium.BrowserManager;
 import com.trung.selenium.WaitUtil;
 import org.openqa.selenium.WebDriver;
@@ -40,12 +46,15 @@ public class RaceListCrawlTask {
     private static final double RACE_STAGE_START = 0.20;
     private static final double RACE_STAGE_SPAN = 0.30;
     private static final double HORSE_STAGE_START = 0.50;
-    private static final double HORSE_STAGE_SPAN = 0.50;
+    private static final double HORSE_STAGE_SPAN = 0.25;
+    private static final double TRAINER_STAGE_START = 0.75;
+    private static final double TRAINER_STAGE_SPAN = 0.25;
 
     private final MainController controller;
     private final RaceListCrawler raceListCrawler;
     private final RaceCrawler raceCrawler;
     private final HorseCrawler horseCrawler;
+    private final TrainerCrawler trainerCrawler;
     private final CrawlExecutionGate gate;
 
     public RaceListCrawlTask(MainController controller, WebDriver driver, BrowserManager browserManager,
@@ -54,6 +63,7 @@ public class RaceListCrawlTask {
         this.raceListCrawler = new RaceListCrawler(driver, browserManager, waitUtil, new RaceListParser(), new RaceListMapper());
         this.raceCrawler = new RaceCrawler(driver, browserManager, waitUtil, new RaceParser(), new RaceMapper());
         this.horseCrawler = new HorseCrawler(driver, browserManager, waitUtil, new HorseParser(), new HorseMapper());
+        this.trainerCrawler = new TrainerCrawler(driver, browserManager, waitUtil, new TrainerParser(), new TrainerMapper());
         this.gate = gate;
     }
 
@@ -168,13 +178,56 @@ public class RaceListCrawlTask {
             return;
         }
 
+        List<HorseInfo> crawledHorses = new ArrayList<>();
         for (int i = 0; i < totalHorses; i++) {
             if (!awaitNextCheckpoint()) {
                 return;
             }
 
             String horseUrl = horseUrls.get(i);
-            crawlSingleHorse(horseUrl, i, totalHorses);
+            HorseInfo horseInfo = crawlSingleHorse(horseUrl, i, totalHorses);
+            if (horseInfo != null) {
+                crawledHorses.add(horseInfo);
+            }
+
+            if (gate.isStopRequested()) {
+                return;
+            }
+        }
+
+        // Collect unique Trainer IDs from crawled horses (ONLY from HorseInfo.profile.trainerId)
+        Set<String> uniqueTrainerIds = new LinkedHashSet<>();
+        for (HorseInfo horseInfo : crawledHorses) {
+            if (horseInfo != null && horseInfo.getProfile() != null) {
+                String trainerId = horseInfo.getProfile().getTrainerId();
+                if (trainerId != null && !trainerId.isBlank()) {
+                    uniqueTrainerIds.add(trainerId.trim());
+                }
+            }
+        }
+
+        List<String> trainerIds = new ArrayList<>(uniqueTrainerIds);
+        if (CrawlConfiguration.DEVELOPMENT_MODE && trainerIds.size() > CrawlConfiguration.MAX_TRAINER_ITEMS) {
+            logger.info("Trainer limit reached ({}). Remaining trainers skipped.", CrawlConfiguration.MAX_TRAINER_ITEMS);
+            controller.appendLog("Trainer limit reached (" + CrawlConfiguration.MAX_TRAINER_ITEMS + "). Remaining trainers skipped.");
+            trainerIds = new ArrayList<>(trainerIds.subList(0, CrawlConfiguration.MAX_TRAINER_ITEMS));
+        }
+
+        int totalTrainers = trainerIds.size();
+        controller.updateStatus("Found " + totalTrainers + " Trainer");
+        controller.appendLog("Found " + totalTrainers + " Trainer");
+
+        if (totalTrainers == 0) {
+            return;
+        }
+
+        for (int i = 0; i < totalTrainers; i++) {
+            if (!awaitNextCheckpoint()) {
+                return;
+            }
+
+            String trainerId = trainerIds.get(i);
+            crawlSingleTrainer(trainerId, i, totalTrainers);
 
             if (gate.isStopRequested()) {
                 return;
@@ -226,7 +279,7 @@ public class RaceListCrawlTask {
         }
     }
 
-    private void crawlSingleHorse(String horseUrl, int horseIndex, int totalHorses) {
+    private HorseInfo crawlSingleHorse(String horseUrl, int horseIndex, int totalHorses) {
         int currentHorseNum = horseIndex + 1;
         String statusProgress = "Loading Horse Detail (" + currentHorseNum + " / " + totalHorses + ")";
 
@@ -242,7 +295,7 @@ public class RaceListCrawlTask {
 
             HorseInfo horseInfo = horseCrawler.crawlHorse(horseUrl);
             if (!awaitNextCheckpoint()) {
-                return;
+                return null;
             }
 
             controller.updateStatus("Mapping Horse");
@@ -254,9 +307,10 @@ public class RaceListCrawlTask {
             controller.appendLog("Completed Horse");
 
             logger.info("Successfully crawled horse: {}/{} [{}]", currentHorseNum, totalHorses, horseUrl);
+            return horseInfo;
         } catch (Exception e) {
             if (gate.isStopRequested()) {
-                return;
+                return null;
             }
             String reason = resolveErrorMessage(e);
             logger.warn("Skipping Horse [{}] due to error: {}", horseUrl, reason, e);
@@ -265,9 +319,56 @@ public class RaceListCrawlTask {
             controller.appendLog(horseUrl);
             controller.appendLog("Reason:");
             controller.appendLog(reason);
+            return null;
         } finally {
             if (!gate.isStopRequested()) {
                 double progress = progressForHorse(horseIndex, totalHorses);
+                controller.updateProgress(progress);
+            }
+        }
+    }
+
+    private void crawlSingleTrainer(String trainerId, int trainerIndex, int totalTrainers) {
+        int currentTrainerNum = trainerIndex + 1;
+        String statusProgress = "Loading Trainer Detail (" + currentTrainerNum + " / " + totalTrainers + ")";
+
+        controller.updateStatus(statusProgress);
+        controller.appendLog("Opening Trainer Detail...");
+        controller.appendLog("Waiting Profile Table...");
+        controller.appendLog("Waiting Race History...");
+
+        try {
+            controller.updateStatus("Parsing Trainer");
+            controller.appendLog("Parsing Trainer...");
+
+            TrainerInfo trainerInfo = trainerCrawler.crawlTrainer(trainerId);
+            if (!awaitNextCheckpoint()) {
+                return;
+            }
+
+            controller.updateStatus("Mapping Trainer");
+            controller.appendLog("Mapped TrainerInfo");
+
+            logTrainerInfoBlock(trainerInfo, currentTrainerNum, totalTrainers);
+
+            controller.updateStatus("Completed Trainer");
+            controller.appendLog("Completed Trainer");
+
+            logger.info("Successfully crawled trainer: {}/{} [{}]", currentTrainerNum, totalTrainers, trainerId);
+        } catch (Exception e) {
+            if (gate.isStopRequested()) {
+                return;
+            }
+            String reason = resolveErrorMessage(e);
+            logger.warn("Skipping Trainer [{}] due to error: {}", trainerId, reason, e);
+            controller.appendLog("WARN");
+            controller.appendLog("Skipping Trainer");
+            controller.appendLog(trainerId);
+            controller.appendLog("Reason:");
+            controller.appendLog(reason);
+        } finally {
+            if (!gate.isStopRequested()) {
+                double progress = progressForTrainer(trainerIndex, totalTrainers);
                 controller.updateProgress(progress);
             }
         }
@@ -441,6 +542,73 @@ public class RaceListCrawlTask {
         controller.appendLog(SECTION_SEPARATOR);
     }
 
+    private void logTrainerInfoBlock(TrainerInfo trainerInfo, int currentTrainerNum, int totalTrainers) {
+        if (trainerInfo == null) {
+            return;
+        }
+        TrainerProfile profile = trainerInfo.getProfile();
+        List<TrainerRaceHistory> raceHistories = trainerInfo.getRaceHistories();
+
+        controller.appendLog(SECTION_SEPARATOR);
+        controller.appendLog("Trainer " + currentTrainerNum + " / " + totalTrainers);
+        controller.appendLog(SECTION_SEPARATOR);
+
+        controller.appendLog("Trainer ID");
+        controller.appendLog(safeText(profile != null ? profile.getTrainerId() : ""));
+
+        controller.appendLog("Kanji Name");
+        controller.appendLog(safeText(profile != null ? profile.getKanjiName() : ""));
+
+        controller.appendLog("Katakana Name");
+        controller.appendLog(safeText(profile != null ? profile.getKatakanaName() : ""));
+
+        controller.appendLog("Birthday");
+        controller.appendLog(profile != null && profile.getBirthday() != null ? profile.getBirthday().toString() : "");
+
+        controller.appendLog("Region");
+        controller.appendLog(safeText(profile != null ? profile.getRegion() : ""));
+
+        controller.appendLog("Birthplace");
+        controller.appendLog(safeText(profile != null ? profile.getBirthplace() : ""));
+
+        controller.appendLog("Career Wins");
+        controller.appendLog(profile != null && profile.getCareerWins() != null ? String.valueOf(profile.getCareerWins()) : "");
+
+        controller.appendLog("This Year Wins");
+        controller.appendLog(profile != null && profile.getThisYearWins() != null ? String.valueOf(profile.getThisYearWins()) : "");
+
+        controller.appendLog("Career Earnings");
+        controller.appendLog(profile != null && profile.getCareerEarnings() != null ? profile.getCareerEarnings().toPlainString() : "");
+
+        controller.appendLog("This Year Earnings");
+        controller.appendLog(profile != null && profile.getThisYearEarnings() != null ? profile.getThisYearEarnings().toPlainString() : "");
+
+        // Race History Section (Show ONLY first five records)
+        controller.appendLog(ITEM_SEPARATOR);
+        controller.appendLog("Recent Race History");
+        controller.appendLog(ITEM_SEPARATOR);
+        controller.appendLog("Date | Horse | Finish | Race");
+        if (raceHistories != null && !raceHistories.isEmpty()) {
+            int limit = Math.min(5, raceHistories.size());
+            for (int i = 0; i < limit; i++) {
+                TrainerRaceHistory history = raceHistories.get(i);
+                if (history != null) {
+                    String dateStr = history.getDate() != null ? history.getDate().toString() : "";
+                    controller.appendLog(String.format("%s | %s | %s | %s",
+                            dateStr,
+                            safeText(history.getHorseName()),
+                            safeText(history.getFinish()),
+                            safeText(history.getRaceName())
+                    ));
+                }
+            }
+        }
+
+        controller.appendLog(SECTION_SEPARATOR);
+        controller.appendLog("Trainer Finished");
+        controller.appendLog(SECTION_SEPARATOR);
+    }
+
     private boolean awaitNextCheckpoint() {
         return gate.awaitIfPausedOrStopped();
     }
@@ -455,6 +623,12 @@ public class RaceListCrawlTask {
         int safeTotal = Math.max(1, totalHorses);
         double normalized = (double) (horseIndex + 1) / safeTotal;
         return HORSE_STAGE_START + (HORSE_STAGE_SPAN * normalized);
+    }
+
+    private double progressForTrainer(int trainerIndex, int totalTrainers) {
+        int safeTotal = Math.max(1, totalTrainers);
+        double normalized = (double) (trainerIndex + 1) / safeTotal;
+        return TRAINER_STAGE_START + (TRAINER_STAGE_SPAN * normalized);
     }
 
     private String resolveErrorMessage(Throwable throwable) {

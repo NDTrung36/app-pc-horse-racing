@@ -12,6 +12,8 @@ public final class CrawlConfiguration {
 
     public static final int MAX_HORSE_ITEMS = 3;
 
+    public static final int MAX_TRAINER_ITEMS = 3;
+
     private CrawlConfiguration() {
     }
 }
