@@ -1,5 +1,6 @@
 package com.trung.task;
 
+import com.trung.config.CrawlConfiguration;
 import com.trung.config.SeleniumConfig;
 import com.trung.controller.MainController;
 import com.trung.crawler.calendar.CalendarCrawler;
@@ -14,6 +15,7 @@ import org.openqa.selenium.WebDriver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class CalendarCrawlTask implements Runnable {
@@ -46,6 +48,16 @@ public class CalendarCrawlTask implements Runnable {
                 finalState = CrawlState.STOPPED;
                 finalMessage = "Stopped";
                 return;
+            }
+
+            if (CrawlConfiguration.DEVELOPMENT_MODE) {
+                String devBanner = "==================================================\n" +
+                        "Development Mode Enabled\n" +
+                        "Maximum traversal per stage = " + CrawlConfiguration.MAX_CALENDAR_ITEMS + "\n" +
+                        "Calendar -> RaceList -> Race -> Horse\n" +
+                        "==================================================";
+                logger.info("Development Mode Enabled. Max items per stage = {}", CrawlConfiguration.MAX_CALENDAR_ITEMS);
+                controller.appendLog(devBanner);
             }
 
             try {
@@ -105,11 +117,18 @@ public class CalendarCrawlTask implements Runnable {
                 return;
             }
 
-            controller.updateStatus("Found " + raceListInfos.size() + " Race List");
-            controller.appendLog("Found " + raceListInfos.size() + " Race List");
+            if (CrawlConfiguration.DEVELOPMENT_MODE && raceListInfos != null && raceListInfos.size() > CrawlConfiguration.MAX_CALENDAR_ITEMS) {
+                logger.info("RaceList limit reached ({}). Remaining race lists skipped.", CrawlConfiguration.MAX_CALENDAR_ITEMS);
+                controller.appendLog("RaceList limit reached (" + CrawlConfiguration.MAX_CALENDAR_ITEMS + "). Remaining race lists skipped.");
+                raceListInfos = new ArrayList<>(raceListInfos.subList(0, CrawlConfiguration.MAX_CALENDAR_ITEMS));
+            }
+
+            int count = raceListInfos != null ? raceListInfos.size() : 0;
+            controller.updateStatus("Found " + count + " Race List");
+            controller.appendLog("Found " + count + " Race List");
             controller.updateProgress(0.20);
 
-            if (raceListInfos.isEmpty()) {
+            if (raceListInfos == null || raceListInfos.isEmpty()) {
                 finalState = CrawlState.COMPLETED;
                 finalMessage = "Completed";
                 return;
