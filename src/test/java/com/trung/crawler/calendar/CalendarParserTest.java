@@ -1,5 +1,6 @@
 package com.trung.crawler.calendar;
 
+import com.trung.exception.CalendarCrawlerException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,18 +18,16 @@ class CalendarParserTest {
     }
 
     @Test
-    void parse_NullOrEmptyHtml_ReturnsEmptyList() {
-        assertTrue(parser.parse(null).isEmpty());
-        assertTrue(parser.parse("").isEmpty());
-        assertTrue(parser.parse("   ").isEmpty());
+    void parse_NullOrEmptyHtml_ThrowsException() {
+        assertThrows(CalendarCrawlerException.class, () -> parser.parse(null));
+        assertThrows(CalendarCrawlerException.class, () -> parser.parse(""));
+        assertThrows(CalendarCrawlerException.class, () -> parser.parse("   "));
     }
 
     @Test
-    void parse_MaintenanceHtml_MissingTable_ReturnsEmptyList() {
+    void parse_MaintenanceHtml_MissingTable_ThrowsException() {
         String html = "<html><body><div class='error'>Site Maintenance</div></body></html>";
-        List<CalendarLinkNode> nodes = parser.parse(html);
-        assertNotNull(nodes);
-        assertTrue(nodes.isEmpty());
+        assertThrows(CalendarCrawlerException.class, () -> parser.parse(html));
     }
 
     @Test

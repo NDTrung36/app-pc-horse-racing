@@ -5,11 +5,14 @@ import com.trung.controller.MainController;
 import com.trung.crawler.calendar.CalendarCrawler;
 import com.trung.crawler.calendar.CalendarMapper;
 import com.trung.crawler.calendar.CalendarParser;
+import com.trung.crawler.calendar.CalendarSelectors;
 import com.trung.crawler.calendar.CalendarUrlBuilder;
 import com.trung.factory.DriverFactory;
 import com.trung.model.RaceListInfo;
 import com.trung.selenium.BrowserManager;
+import com.trung.selenium.SeleniumHtmlProvider;
 import com.trung.selenium.WaitUtil;
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
 import java.util.List;
@@ -48,18 +51,24 @@ public class CalendarCrawlTask implements Runnable {
         try {
             if (!running) return;
             controller.appendLog("Opening Chrome...");
-            SeleniumConfig config = new SeleniumConfig(false, 30);
+            SeleniumConfig config = new SeleniumConfig();
             DriverFactory factory = new DriverFactory(config);
             driver = factory.createDriver();
             BrowserManager browserManager = new BrowserManager(driver);
-            WaitUtil waitUtil = new WaitUtil(driver);
+            WaitUtil waitUtil = new WaitUtil(driver, config.getPageLoadTimeout());
+            SeleniumHtmlProvider htmlProvider = new SeleniumHtmlProvider(
+                    driver,
+                    browserManager,
+                    waitUtil,
+                    By.cssSelector(CalendarSelectors.TABLE)
+            );
             controller.updateProgress(0.3);
 
             CalendarUrlBuilder urlBuilder = new CalendarUrlBuilder();
             CalendarParser parser = new CalendarParser();
             CalendarMapper mapper = new CalendarMapper();
 
-            CalendarCrawler crawler = new CalendarCrawler(driver, browserManager, waitUtil, urlBuilder, parser, mapper);
+            CalendarCrawler crawler = new CalendarCrawler(htmlProvider, urlBuilder, parser, mapper);
 
             if (!running) return;
             controller.appendLog("Opening Calendar...");
@@ -72,7 +81,7 @@ public class CalendarCrawlTask implements Runnable {
             if (!running) return;
             controller.appendLog("Found " + result.size() + " Race List");
             for (RaceListInfo info : result) {
-                controller.appendLog(info.getKaisaiDate());
+                controller.appendLog(info.getKaisaiId());
                 controller.appendLog(info.getRacetrackName());
                 controller.appendLog(info.getRaceListUrl());
                 controller.appendLog("");

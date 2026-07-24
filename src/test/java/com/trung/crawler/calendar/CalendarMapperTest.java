@@ -19,8 +19,6 @@ class CalendarMapperTest {
     void map_ValidNode_MapsToRaceListInfo() {
         CalendarLinkNode node = new CalendarLinkNode(
                 "../race_list.html?kaisai_date=20240501&kaisai_id=202444050101",
-                "Ohi",
-                "Ohi \u2606 \uFF17", // Night race star and Graded race G
                 "Ohi"
         );
 
@@ -28,44 +26,8 @@ class CalendarMapperTest {
 
         assertNotNull(info);
         assertEquals("https://nar.netkeiba.com/race_list.html?kaisai_date=20240501&kaisai_id=202444050101", info.getRaceListUrl());
-        assertEquals("20240501", info.getKaisaiDate());
         assertEquals("202444050101", info.getKaisaiId());
         assertEquals("Ohi", info.getRacetrackName());
-        assertEquals("44", info.getRacetrackCode());
-        assertTrue(info.isNightRace());
-        assertTrue(info.isGradedRace());
-    }
-
-    @Test
-    void map_UnicodeRaceTypeDetection_NightRaceOnly() {
-        CalendarLinkNode node = new CalendarLinkNode(
-                "race_list.html?kaisai_date=20240501&kaisai_id=202444050101",
-                "Kochi",
-                "Kochi \u2606", // Night race symbol \u2606
-                "Kochi"
-        );
-
-        RaceListInfo info = mapper.map(node);
-
-        assertNotNull(info);
-        assertTrue(info.isNightRace());
-        assertFalse(info.isGradedRace());
-    }
-
-    @Test
-    void map_UnicodeRaceTypeDetection_GradedRaceOnly() {
-        CalendarLinkNode node = new CalendarLinkNode(
-                "race_list.html?kaisai_date=20240501&kaisai_id=202444050101",
-                "Mombetsu",
-                "Mombetsu \uFF17", // Graded race symbol \uFF17
-                "Mombetsu"
-        );
-
-        RaceListInfo info = mapper.map(node);
-
-        assertNotNull(info);
-        assertFalse(info.isNightRace());
-        assertTrue(info.isGradedRace());
     }
 
     @Test
@@ -78,16 +40,16 @@ class CalendarMapperTest {
     }
 
     @Test
-    void map_MissingQueryParams_ReturnsNull() {
-        CalendarLinkNode missingDate = new CalendarLinkNode(
+    void map_MissingDate_StillMaps() {
+        CalendarLinkNode withoutDate = new CalendarLinkNode(
                 "race_list.html?kaisai_id=202444050101",
-                "Ohi", "", ""
+                "Ohi"
         );
-        assertNull(mapper.map(missingDate));
+        assertNotNull(mapper.map(withoutDate));
 
         CalendarLinkNode missingId = new CalendarLinkNode(
                 "race_list.html?kaisai_date=20240501",
-                "Ohi", "", ""
+                "Ohi"
         );
         assertNull(mapper.map(missingId));
     }

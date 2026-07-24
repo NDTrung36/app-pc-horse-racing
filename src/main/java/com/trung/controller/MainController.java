@@ -62,7 +62,6 @@ public class MainController {
     
     public void onTaskCompleted() {
         Platform.runLater(() -> {
-            updateStatus("Completed");
             stopBtn.setDisable(true);
             startBtn.setDisable(false);
         });

@@ -6,24 +6,29 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public abstract class BaseCrawler<D, M> {
-    protected final Logger logger = LoggerFactory.getLogger(getClass());
-    protected final HtmlProvider htmlProvider;
-    protected final Parser<D> parser;
-    protected final Mapper<D, M> mapper;
+    private final Logger logger = LoggerFactory.getLogger(getClass());
+    private final HtmlProvider htmlProvider;
+    private final Parser<D> parser;
+    private final Mapper<D, M> mapper;
 
     public BaseCrawler(HtmlProvider htmlProvider, Parser<D> parser, Mapper<D, M> mapper) {
-        this.htmlProvider = htmlProvider;
-        this.parser = parser;
-        this.mapper = mapper;
+        this.htmlProvider = Objects.requireNonNull(htmlProvider, "htmlProvider");
+        this.parser = Objects.requireNonNull(parser, "parser");
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
     }
 
-    public List<M> crawl(String url) {
+    public final List<M> crawl(String url) {
+        if (url == null || url.isBlank()) {
+            throw new IllegalArgumentException("url must not be blank");
+        }
+
         logger.info("Starting crawl for URL: {}", url);
         String html = htmlProvider.getHtml(url);
-        
+
         logger.info("Parsing HTML content...");
         List<D> domNodes = parser.parse(html);
         logger.info("Parsed {} DOM nodes", domNodes.size());
@@ -37,7 +42,8 @@ public abstract class BaseCrawler<D, M> {
                 }
             }
             catch (Exception e) {
-                logger.warn("Failed to map DOM node: {} due to error: {}", node, e.getMessage());
+                logger.error("Failed to map DOM node: {}", node, e);
+                throw e;
             }
         }
 

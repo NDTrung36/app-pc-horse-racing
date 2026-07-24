@@ -8,12 +8,9 @@ import org.slf4j.LoggerFactory;
 import java.net.URI;
 import java.net.URISyntaxException;
 
-public class CalendarMapper implements Mapper<CalendarLinkNode, RaceListInfo> {
+public final class CalendarMapper implements Mapper<CalendarLinkNode, RaceListInfo> {
     private static final Logger logger = LoggerFactory.getLogger(CalendarMapper.class);
     private static final String BASE_URL = "https://nar.netkeiba.com";
-
-    public static final String NIGHT_RACE_SYMBOL = "\u2606";  // ☆
-    public static final String GRADED_RACE_SYMBOL = "\uFF17"; // Ｇ
 
     @Override
     public RaceListInfo map(CalendarLinkNode node) {
@@ -23,33 +20,19 @@ public class CalendarMapper implements Mapper<CalendarLinkNode, RaceListInfo> {
         }
 
         String absoluteUrl = resolveUrl(node.getRawHref());
-        String kaisaiDate = getQueryParam(absoluteUrl, "kaisai_date");
         String kaisaiId = getQueryParam(absoluteUrl, "kaisai_id");
 
-        if (kaisaiDate == null || kaisaiDate.isBlank() || kaisaiId == null || kaisaiId.isBlank()) {
-            logger.warn("Skipping node with missing query parameters (kaisai_date or kaisai_id). URL: {}", absoluteUrl);
+        if (kaisaiId == null || kaisaiId.isBlank()) {
+            logger.warn("Skipping node with missing query parameter (kaisai_id). URL: {}", absoluteUrl);
             return null;
         }
 
         String racetrackName = node.getJyoName() != null ? node.getJyoName() : "";
 
-        String parentText = node.getParentText() != null ? node.getParentText() : "";
-        String elementText = node.getElementText() != null ? node.getElementText() : "";
-
-        boolean nightRace = parentText.contains(NIGHT_RACE_SYMBOL) || elementText.contains(NIGHT_RACE_SYMBOL);
-        boolean gradedRace = parentText.contains(GRADED_RACE_SYMBOL) || elementText.contains(GRADED_RACE_SYMBOL);
-
-        return new RaceListInfo(
-                absoluteUrl,
-                kaisaiDate,
-                kaisaiId,
-                racetrackName,
-                nightRace,
-                gradedRace
-        );
+        return new RaceListInfo(absoluteUrl, kaisaiId, racetrackName);
     }
 
-    public String resolveUrl(String url) {
+    String resolveUrl(String url) {
         if (url == null) return BASE_URL;
         if (url.startsWith("http://") || url.startsWith("https://")) {
             return url;
@@ -63,7 +46,7 @@ public class CalendarMapper implements Mapper<CalendarLinkNode, RaceListInfo> {
         return BASE_URL + "/" + url;
     }
 
-    public String getQueryParam(String url, String paramName) {
+    String getQueryParam(String url, String paramName) {
         try {
             URI uri = new URI(url);
             String query = uri.getQuery();

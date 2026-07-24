@@ -1,6 +1,7 @@
 package com.trung.crawler.calendar;
 
 import com.trung.crawler.core.HtmlProvider;
+import com.trung.exception.CalendarCrawlerException;
 import com.trung.model.RaceListInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,5 +59,15 @@ class CalendarCrawlerTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void crawl_MissingCalendarTable_ThrowsException() {
+        String html = "<html><body><div class='error'>Maintenance</div></body></html>";
+        HtmlProvider stubHtmlProvider = requestedUrl -> html;
+
+        CalendarCrawler crawler = new CalendarCrawler(stubHtmlProvider, urlBuilder, parser, mapper);
+
+        assertThrows(CalendarCrawlerException.class, () -> crawler.crawl(2024, 5));
     }
 }

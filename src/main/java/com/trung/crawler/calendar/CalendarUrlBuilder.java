@@ -2,7 +2,7 @@ package com.trung.crawler.calendar;
 
 import com.trung.exception.CalendarCrawlerException;
 
-public class CalendarUrlBuilder {
+public final class CalendarUrlBuilder {
     private static final String BASE_URL = "https://nar.netkeiba.com/top/calendar.html";
 
     public String buildUrl(int year, int month) {
