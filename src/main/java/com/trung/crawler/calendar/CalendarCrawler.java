@@ -1,6 +1,6 @@
 package com.trung.crawler.calendar;
 
-import com.trung.crawler.core.BaseCrawler;
+import com.trung.crawler.core.BaseListCrawler;
 import com.trung.crawler.core.HtmlProvider;
 import com.trung.crawler.core.Mapper;
 import com.trung.crawler.core.Parser;
@@ -9,7 +9,7 @@ import java.util.Objects;
 
 import java.util.List;
 
-public final class CalendarCrawler extends BaseCrawler<CalendarLinkNode, RaceListInfo> {
+public final class CalendarCrawler extends BaseListCrawler<CalendarLinkNode, RaceListInfo> {
     private final CalendarUrlBuilder urlBuilder;
 
     public CalendarCrawler(HtmlProvider htmlProvider, CalendarUrlBuilder urlBuilder, Parser<CalendarLinkNode> parser) {
