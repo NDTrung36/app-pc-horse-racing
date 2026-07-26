@@ -1,21 +1,32 @@
 package com.trung.manager;
 
-import com.trung.controller.MainController;
+import com.trung.crawler.calendar.CalendarCrawler;
+import com.trung.factory.CalendarCrawlerFactory;
 import com.trung.service.TaskExecutionService;
 import com.trung.task.CalendarCrawlTask;
+import com.trung.task.CrawlTaskListener;
+import org.openqa.selenium.WebDriver;
 
 public class CrawlManager {
-    private final MainController controller;
+    private final CrawlTaskListener listener;
     private final TaskExecutionService executionService;
+    private final CalendarCrawlerFactory calendarCrawlerFactory;
     private CalendarCrawlTask currentTask;
 
-    public CrawlManager(MainController controller) {
-        this.controller = controller;
-        this.executionService = new TaskExecutionService();
+    public CrawlManager(CrawlTaskListener listener) {
+        this(listener, new TaskExecutionService(), new CalendarCrawlerFactory());
+    }
+
+    public CrawlManager(CrawlTaskListener listener, TaskExecutionService executionService, CalendarCrawlerFactory calendarCrawlerFactory) {
+        this.listener = listener;
+        this.executionService = executionService;
+        this.calendarCrawlerFactory = calendarCrawlerFactory;
     }
 
     public void startCrawling(String year, String month) {
-        currentTask = new CalendarCrawlTask(year, month, controller);
+        WebDriver driver = calendarCrawlerFactory.createDriver();
+        CalendarCrawler crawler = calendarCrawlerFactory.createCalendarCrawler(driver);
+        currentTask = new CalendarCrawlTask(crawler, driver, year, month, listener);
         executionService.submitTask(currentTask);
     }
 

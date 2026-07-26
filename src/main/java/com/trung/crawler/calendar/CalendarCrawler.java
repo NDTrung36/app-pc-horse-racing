@@ -9,7 +9,7 @@ import java.util.Objects;
 
 import java.util.List;
 
-public final class CalendarCrawler extends BaseListCrawler<CalendarLinkNode, RaceListInfo> {
+public class CalendarCrawler extends BaseListCrawler<CalendarLinkNode, RaceListInfo> {
     private final CalendarUrlBuilder urlBuilder;
 
     public CalendarCrawler(HtmlProvider htmlProvider, CalendarUrlBuilder urlBuilder, Parser<CalendarLinkNode> parser) {

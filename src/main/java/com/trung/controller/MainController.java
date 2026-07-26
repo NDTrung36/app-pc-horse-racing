@@ -1,6 +1,7 @@
 package com.trung.controller;
 
 import com.trung.manager.CrawlManager;
+import com.trung.task.CrawlTaskListener;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -9,7 +10,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
-public class MainController {
+public class MainController implements CrawlTaskListener {
     @FXML private TextField yearField;
     @FXML private TextField monthField;
     @FXML private Button startBtn;
@@ -48,18 +49,22 @@ public class MainController {
         startBtn.setDisable(false);
     }
 
+    @Override
     public void updateProgress(double progress) {
         Platform.runLater(() -> progressBar.setProgress(progress));
     }
 
+    @Override
     public void updateStatus(String status) {
         Platform.runLater(() -> statusLabel.setText(status));
     }
 
+    @Override
     public void appendLog(String message) {
         Platform.runLater(() -> logArea.appendText(message + "\n"));
     }
     
+    @Override
     public void onTaskCompleted() {
         Platform.runLater(() -> {
             stopBtn.setDisable(true);
