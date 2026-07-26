@@ -31,12 +31,33 @@ class CalendarMapperTest {
     }
 
     @Test
-    void map_RelativeUrlsResolution() {
-        assertEquals("https://nar.netkeiba.com/top/race.html", mapper.resolveUrl("../top/race.html"));
-        assertEquals("https://nar.netkeiba.com/race.html", mapper.resolveUrl("/race.html"));
-        assertEquals("https://nar.netkeiba.com/race.html", mapper.resolveUrl("race.html"));
-        assertEquals("http://example.com/race.html", mapper.resolveUrl("http://example.com/race.html"));
-        assertEquals("https://example.com/race.html", mapper.resolveUrl("https://example.com/race.html"));
+    void map_AbsoluteAndRelativeUrls_PreservePreviousBehavior() {
+        RaceListInfo absolute = mapper.map(new CalendarLinkNode(
+                "https://example.com/race_list.html?kaisai_id=ABC123",
+                "Tokyo"
+        ));
+        assertNotNull(absolute);
+        assertEquals("https://example.com/race_list.html?kaisai_id=ABC123", absolute.getRaceListUrl());
+        assertEquals("ABC123", absolute.getKaisaiId());
+        assertEquals("Tokyo", absolute.getRacetrackName());
+
+        RaceListInfo rootRelative = mapper.map(new CalendarLinkNode(
+                "/race_list.html?kaisai_date=20240501&kaisai_id=202444050102",
+                "Nakayama"
+        ));
+        assertNotNull(rootRelative);
+        assertEquals("https://nar.netkeiba.com/race_list.html?kaisai_date=20240501&kaisai_id=202444050102", rootRelative.getRaceListUrl());
+        assertEquals("202444050102", rootRelative.getKaisaiId());
+        assertEquals("Nakayama", rootRelative.getRacetrackName());
+
+        RaceListInfo noPrefix = mapper.map(new CalendarLinkNode(
+                "race_list.html?kaisai_date=20240501&kaisai_id=202444050103",
+                null
+        ));
+        assertNotNull(noPrefix);
+        assertEquals("https://nar.netkeiba.com/race_list.html?kaisai_date=20240501&kaisai_id=202444050103", noPrefix.getRaceListUrl());
+        assertEquals("202444050103", noPrefix.getKaisaiId());
+        assertEquals("", noPrefix.getRacetrackName());
     }
 
     @Test

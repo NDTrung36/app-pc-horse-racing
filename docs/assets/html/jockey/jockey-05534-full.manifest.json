@@ -1,0 +1,26 @@
+{
+  "fixtureName": "jockey-05534-full.html",
+  "entityType": "jockey",
+  "pageState": "full",
+  "source": {
+    "originalUrl": "https://db.netkeiba.com/jockey/05534",
+    "finalUrl": "https://db.netkeiba.com/jockey/05534"
+  },
+  "capture": {
+    "capturedAt": "",
+    "browser": "",
+    "encoding": "UTF-8",
+    "notes": "Placeholder. Not yet captured. Replace this manifest and the HTML file when a live capture is performed."
+  },
+  "consumer": {
+    "parser": "com.trung.crawler.jockey.JockeyParser",
+    "tests": [
+      "com.trung.crawler.jockey.JockeyParserTest"
+    ]
+  },
+  "fixtureVersion": "1.0",
+  "fixtureType": "placeholder",
+  "status": "pending-capture",
+  "parserVersion": "1.0",
+  "moduleOwner": "jockey"
+}

@@ -1,0 +1,26 @@
+{
+  "fixtureName": "calendar-2026-07-full.html",
+  "entityType": "calendar",
+  "pageState": "full",
+  "source": {
+    "originalUrl": "https://nar.netkeiba.com/top/calendar.html?year=2026&month=7",
+    "finalUrl": "https://nar.netkeiba.com/top/calendar.html?year=2026&month=7"
+  },
+  "capture": {
+    "capturedAt": "",
+    "browser": "",
+    "encoding": "UTF-8",
+    "notes": "Placeholder. Not yet captured. Replace this manifest and the HTML file when a live capture is performed."
+  },
+  "consumer": {
+    "parser": "com.trung.crawler.calendar.CalendarParser",
+    "tests": [
+      "com.trung.crawler.calendar.CalendarParserTest"
+    ]
+  },
+  "fixtureVersion": "1.0",
+  "fixtureType": "placeholder",
+  "status": "pending-capture",
+  "parserVersion": "1.0",
+  "moduleOwner": "calendar"
+}

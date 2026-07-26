@@ -1,16 +1,15 @@
 package com.trung.crawler.calendar;
 
+import com.trung.crawler.common.UrlPathExtractor;
+import com.trung.crawler.common.UrlResolver;
 import com.trung.crawler.core.Mapper;
 import com.trung.model.RaceListInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.net.URI;
-import java.net.URISyntaxException;
-
 public final class CalendarMapper implements Mapper<CalendarLinkNode, RaceListInfo> {
     private static final Logger logger = LoggerFactory.getLogger(CalendarMapper.class);
-    private static final String BASE_URL = "https://nar.netkeiba.com";
+    private static final String BASE_URL = "https://nar.netkeiba.com/";
 
     @Override
     public RaceListInfo map(CalendarLinkNode node) {
@@ -19,8 +18,8 @@ public final class CalendarMapper implements Mapper<CalendarLinkNode, RaceListIn
             return null;
         }
 
-        String absoluteUrl = resolveUrl(node.getRawHref());
-        String kaisaiId = getQueryParam(absoluteUrl, "kaisai_id");
+        String absoluteUrl = UrlResolver.resolve(BASE_URL, node.getRawHref());
+        String kaisaiId = UrlPathExtractor.extractQueryParam(absoluteUrl, "kaisai_id");
 
         if (kaisaiId == null || kaisaiId.isBlank()) {
             logger.warn("Skipping node with missing query parameter (kaisai_id). URL: {}", absoluteUrl);
@@ -30,37 +29,5 @@ public final class CalendarMapper implements Mapper<CalendarLinkNode, RaceListIn
         String racetrackName = node.getJyoName() != null ? node.getJyoName() : "";
 
         return new RaceListInfo(absoluteUrl, kaisaiId, racetrackName);
-    }
-
-    String resolveUrl(String url) {
-        if (url == null) return BASE_URL;
-        if (url.startsWith("http://") || url.startsWith("https://")) {
-            return url;
-        }
-        if (url.startsWith("../")) {
-            return BASE_URL + "/" + url.substring(3);
-        }
-        if (url.startsWith("/")) {
-            return BASE_URL + url;
-        }
-        return BASE_URL + "/" + url;
-    }
-
-    String getQueryParam(String url, String paramName) {
-        try {
-            URI uri = new URI(url);
-            String query = uri.getQuery();
-            if (query == null) return null;
-            String[] pairs = query.split("&");
-            for (String pair : pairs) {
-                int idx = pair.indexOf("=");
-                if (idx > 0 && pair.substring(0, idx).equals(paramName)) {
-                    return pair.substring(idx + 1);
-                }
-            }
-        } catch (URISyntaxException e) {
-            logger.warn("Failed to parse URI: {}. Error: {}", url, e.getMessage());
-        }
-        return null;
     }
 }

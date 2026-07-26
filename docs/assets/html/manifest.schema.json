@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Horse Racing HTML Fixture Manifest",
+  "description": "Metadata describing an HTML fixture used for parser and regression testing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixtureName",
+    "entityType",
+    "pageState",
+    "source",
+    "capture",
+    "consumer"
+  ],
+  "properties": {
+    "fixtureName": {
+      "type": "string",
+      "description": "Fixture filename without directory."
+    },
+    "entityType": {
+      "type": "string",
+      "enum": [
+        "calendar",
+        "race-list",
+        "race",
+        "race-detail",
+        "horse",
+        "trainer",
+        "owner",
+        "breeder",
+        "jockey"
+      ]
+    },
+    "pageState": {
+      "type": "string",
+      "enum": [
+        "full",
+        "partial",
+        "empty",
+        "maintenance",
+        "redirect",
+        "missing-table",
+        "malformed-row"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "originalUrl",
+        "finalUrl"
+      ],
+      "properties": {
+        "originalUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "finalUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "required": [
+        "capturedAt",
+        "browser",
+        "encoding"
+      ],
+      "properties": {
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "browser": {
+          "type": "string"
+        },
+        "encoding": {
+          "type": "string",
+          "const": "UTF-8"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "required": [
+        "parser",
+        "tests"
+      ],
+      "properties": {
+        "parser": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fixtureVersion": {
+      "type": "string",
+      "description": "Semantic version of this fixture. Increment when the fixture HTML is recaptured."
+    },
+    "fixtureType": {
+      "type": "string",
+      "description": "Indicates whether this is a real captured fixture or a placeholder awaiting capture.",
+      "enum": [
+        "placeholder",
+        "captured"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "description": "Lifecycle status of this fixture.",
+      "enum": [
+        "pending-capture",
+        "captured",
+        "deprecated",
+        "archived"
+      ]
+    },
+    "parserVersion": {
+      "type": "string",
+      "description": "Version of the parser that this fixture was created for."
+    },
+    "moduleOwner": {
+      "type": "string",
+      "description": "The crawler module that owns this fixture.",
+      "enum": [
+        "calendar",
+        "race-list",
+        "race",
+        "horse",
+        "trainer",
+        "owner",
+        "breeder",
+        "jockey"
+      ]
+    }
+  }
+}

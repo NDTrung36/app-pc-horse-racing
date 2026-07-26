@@ -1,0 +1,26 @@
+{
+  "fixtureName": "horse-2024103830-full.html",
+  "entityType": "horse",
+  "pageState": "full",
+  "source": {
+    "originalUrl": "https://db.netkeiba.com/horse/2024103830",
+    "finalUrl": "https://db.netkeiba.com/horse/2024103830"
+  },
+  "capture": {
+    "capturedAt": "",
+    "browser": "",
+    "encoding": "UTF-8",
+    "notes": "Placeholder. Not yet captured. Replace this manifest and the HTML file when a live capture is performed."
+  },
+  "consumer": {
+    "parser": "com.trung.crawler.horse.HorseParser",
+    "tests": [
+      "com.trung.crawler.horse.HorseParserTest"
+    ]
+  },
+  "fixtureVersion": "1.0",
+  "fixtureType": "placeholder",
+  "status": "pending-capture",
+  "parserVersion": "1.0",
+  "moduleOwner": "horse"
+}

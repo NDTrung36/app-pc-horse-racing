@@ -1,0 +1,26 @@
+{
+  "fixtureName": "race-list-20260701-full.html",
+  "entityType": "race-list",
+  "pageState": "full",
+  "source": {
+    "originalUrl": "https://nar.netkeiba.com/race/race_list.html?kaisai_id=20260701",
+    "finalUrl": "https://nar.netkeiba.com/race/race_list.html?kaisai_id=20260701"
+  },
+  "capture": {
+    "capturedAt": "",
+    "browser": "",
+    "encoding": "UTF-8",
+    "notes": "Placeholder. Not yet captured. Replace this manifest and the HTML file when a live capture is performed."
+  },
+  "consumer": {
+    "parser": "com.trung.crawler.race.RaceListParser",
+    "tests": [
+      "com.trung.crawler.race.RaceListParserTest"
+    ]
+  },
+  "fixtureVersion": "1.0",
+  "fixtureType": "placeholder",
+  "status": "pending-capture",
+  "parserVersion": "1.0",
+  "moduleOwner": "race-list"
+}

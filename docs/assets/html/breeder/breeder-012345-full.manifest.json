@@ -1,0 +1,26 @@
+{
+  "fixtureName": "breeder-012345-full.html",
+  "entityType": "breeder",
+  "pageState": "full",
+  "source": {
+    "originalUrl": "https://db.netkeiba.com/breeder/012345",
+    "finalUrl": "https://db.netkeiba.com/breeder/012345"
+  },
+  "capture": {
+    "capturedAt": "",
+    "browser": "",
+    "encoding": "UTF-8",
+    "notes": "Placeholder. Not yet captured. Replace this manifest and the HTML file when a live capture is performed."
+  },
+  "consumer": {
+    "parser": "com.trung.crawler.breeder.BreederParser",
+    "tests": [
+      "com.trung.crawler.breeder.BreederParserTest"
+    ]
+  },
+  "fixtureVersion": "1.0",
+  "fixtureType": "placeholder",
+  "status": "pending-capture",
+  "parserVersion": "1.0",
+  "moduleOwner": "breeder"
+}
