@@ -1,0 +1,86 @@
+package com.trung.task;
+
+import com.trung.crawler.__DOMAIN__.TemplateCrawler;
+import com.trung.model.__MODEL__;
+import org.openqa.selenium.WebDriver;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class TemplateCrawlTask implements Runnable {
+    private final TemplateCrawler crawler;
+    private final WebDriver driver;
+    private final String targetId;
+    private final CrawlTaskListener listener;
+    private final AtomicBoolean driverClosed = new AtomicBoolean(false);
+    private volatile boolean running = true;
+
+    public TemplateCrawlTask(TemplateCrawler crawler, WebDriver driver, String targetId, CrawlTaskListener listener) {
+        this.crawler = Objects.requireNonNull(crawler, "crawler must not be null");
+        this.driver = driver;
+        this.targetId = targetId;
+        this.listener = Objects.requireNonNull(listener, "listener must not be null");
+    }
+
+    @Override
+    public void run() {
+        if (targetId == null || targetId.isBlank()) {
+            listener.appendLog("Invalid target ID.");
+            listener.updateStatus("Failed");
+            listener.onTaskCompleted();
+            return;
+        }
+
+        listener.updateStatus("Running...");
+        listener.appendLog("Starting Template Crawl...");
+        listener.updateProgress(0.1);
+
+        try {
+            if (!running) return;
+            listener.appendLog("Opening Chrome...");
+            listener.updateProgress(0.3);
+
+            if (!running) return;
+            listener.appendLog("Opening Page...");
+            listener.appendLog("Waiting document ready...");
+            listener.appendLog("Parsing HTML...");
+
+            List<__MODEL__> result = crawler.crawl(targetId);
+            listener.updateProgress(0.9);
+
+            if (!running) return;
+            listener.appendLog("Found " + result.size() + " Items");
+
+            listener.updateProgress(1.0);
+            listener.updateStatus("Completed");
+            listener.appendLog("Completed");
+
+        } catch (Exception e) {
+            if (!running) {
+                listener.appendLog("Task was cancelled.");
+                listener.updateStatus("Stopped");
+            } else {
+                listener.appendLog("Error: " + e.getMessage());
+                listener.updateStatus("Error");
+            }
+        } finally {
+            closeDriver();
+            listener.onTaskCompleted();
+        }
+    }
+
+    public void cancel() {
+        this.running = false;
+        closeDriver();
+    }
+
+    private void closeDriver() {
+        if (driver != null && driverClosed.compareAndSet(false, true)) {
+            try {
+                driver.quit();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+}

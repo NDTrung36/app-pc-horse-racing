@@ -1,0 +1,33 @@
+package com.trung.crawler.__DOMAIN__;
+
+import com.trung.crawler.common.UrlPathExtractor;
+import com.trung.crawler.common.UrlResolver;
+import com.trung.crawler.core.Mapper;
+import com.trung.model.__MODEL__;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class TemplateMapper implements Mapper<TemplateNode, __MODEL__> {
+    private static final Logger logger = LoggerFactory.getLogger(TemplateMapper.class);
+    private static final String BASE_URL = "https://nar.netkeiba.com/";
+
+    @Override
+    public __MODEL__ map(TemplateNode node) {
+        if (node == null || node.getRawHref() == null || node.getRawHref().isBlank()) {
+            logger.warn("Skipping null or empty link node.");
+            return null;
+        }
+
+        String absoluteUrl = UrlResolver.resolve(BASE_URL, node.getRawHref());
+        String extractedId = UrlPathExtractor.extractQueryParam(absoluteUrl, "id");
+
+        if (extractedId == null || extractedId.isBlank()) {
+            logger.warn("Skipping node with missing query parameter (id). URL: {}", absoluteUrl);
+            return null;
+        }
+
+        String name = node.getName() != null ? node.getName() : "";
+
+        return new __MODEL__(absoluteUrl, extractedId, name);
+    }
+}

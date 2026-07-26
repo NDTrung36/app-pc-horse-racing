@@ -1,0 +1,29 @@
+package com.trung.crawler.__DOMAIN__;
+
+import com.trung.crawler.core.BaseListCrawler;
+import com.trung.crawler.core.HtmlProvider;
+import com.trung.crawler.core.Mapper;
+import com.trung.crawler.core.Parser;
+import com.trung.model.__MODEL__;
+
+import java.util.List;
+import java.util.Objects;
+
+public class TemplateCrawler extends BaseListCrawler<TemplateNode, __MODEL__> {
+    private final TemplateUrlBuilder urlBuilder;
+
+    public TemplateCrawler(HtmlProvider htmlProvider, TemplateUrlBuilder urlBuilder, Parser<TemplateNode> parser) {
+        this(htmlProvider, urlBuilder, parser, new TemplateMapper());
+    }
+
+    public TemplateCrawler(HtmlProvider htmlProvider, TemplateUrlBuilder urlBuilder,
+                           Parser<TemplateNode> parser, Mapper<TemplateNode, __MODEL__> mapper) {
+        super(htmlProvider, parser, mapper);
+        this.urlBuilder = Objects.requireNonNull(urlBuilder, "urlBuilder");
+    }
+
+    public List<__MODEL__> crawl(String id) {
+        String url = urlBuilder.buildUrl(id);
+        return super.crawl(url);
+    }
+}

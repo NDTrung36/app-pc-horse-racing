@@ -1,0 +1,52 @@
+package com.trung.factory;
+
+import com.trung.config.SeleniumConfig;
+import com.trung.crawler.__DOMAIN__.TemplateCrawler;
+import com.trung.crawler.__DOMAIN__.TemplateMapper;
+import com.trung.crawler.__DOMAIN__.TemplateParser;
+import com.trung.crawler.__DOMAIN__.TemplateSelectors;
+import com.trung.crawler.__DOMAIN__.TemplateUrlBuilder;
+import com.trung.selenium.BrowserManager;
+import com.trung.selenium.SeleniumHtmlProvider;
+import com.trung.selenium.WaitUtil;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+
+public class TemplateCrawlerFactory {
+    private final DriverFactory driverFactory;
+    private final SeleniumConfig seleniumConfig;
+
+    public TemplateCrawlerFactory() {
+        this(new SeleniumConfig());
+    }
+
+    public TemplateCrawlerFactory(SeleniumConfig seleniumConfig) {
+        this(new DriverFactory(seleniumConfig), seleniumConfig);
+    }
+
+    public TemplateCrawlerFactory(DriverFactory driverFactory, SeleniumConfig seleniumConfig) {
+        this.driverFactory = driverFactory;
+        this.seleniumConfig = seleniumConfig;
+    }
+
+    public WebDriver createDriver() {
+        return driverFactory.createDriver();
+    }
+
+    public TemplateCrawler createTemplateCrawler(WebDriver driver) {
+        BrowserManager browserManager = new BrowserManager(driver);
+        WaitUtil waitUtil = new WaitUtil(driver, seleniumConfig.getPageLoadTimeout());
+        SeleniumHtmlProvider htmlProvider = new SeleniumHtmlProvider(
+                driver,
+                browserManager,
+                waitUtil,
+                By.cssSelector(TemplateSelectors.TABLE)
+        );
+
+        TemplateUrlBuilder urlBuilder = new TemplateUrlBuilder();
+        TemplateParser parser = new TemplateParser();
+        TemplateMapper mapper = new TemplateMapper();
+
+        return new TemplateCrawler(htmlProvider, urlBuilder, parser, mapper);
+    }
+}

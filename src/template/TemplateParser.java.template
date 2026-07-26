@@ -1,0 +1,49 @@
+package com.trung.crawler.__DOMAIN__;
+
+import com.trung.crawler.core.Parser;
+import com.trung.exception.ParseException;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class TemplateParser implements Parser<TemplateNode> {
+    private static final Logger logger = LoggerFactory.getLogger(TemplateParser.class);
+
+    @Override
+    public List<TemplateNode> parse(String html) {
+        if (html == null || html.isBlank()) {
+            throw new ParseException("Template HTML content is empty.");
+        }
+
+        Document doc = Jsoup.parse(html);
+        Element tableElement = doc.selectFirst(TemplateSelectors.TABLE);
+        if (tableElement == null) {
+            throw new ParseException("Template table (" + TemplateSelectors.TABLE + ") not found in HTML.");
+        }
+
+        Elements linkElements = tableElement.select(TemplateSelectors.ITEM_LINK);
+        logger.debug("Found {} link elements in template table.", linkElements.size());
+
+        List<TemplateNode> nodes = new ArrayList<>();
+        for (Element element : linkElements) {
+            String href = element.attr("href");
+            if (href == null || href.isBlank()) {
+                logger.warn("Skipped link due to missing href attribute.");
+                continue;
+            }
+
+            Element nameElement = element.selectFirst(TemplateSelectors.ITEM_NAME);
+            String name = nameElement != null ? nameElement.text().trim() : "";
+
+            nodes.add(new TemplateNode(href, name));
+        }
+
+        return nodes;
+    }
+}

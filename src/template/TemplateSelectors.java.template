@@ -1,0 +1,9 @@
+package com.trung.crawler.__DOMAIN__;
+
+public final class TemplateSelectors {
+    private TemplateSelectors() {}
+
+    public static final String TABLE = "table.TemplateTable";
+    public static final String ITEM_LINK = "a.TemplateLink";
+    public static final String ITEM_NAME = "span.TemplateName";
+}

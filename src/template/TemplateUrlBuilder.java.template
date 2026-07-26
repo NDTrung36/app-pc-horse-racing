@@ -1,0 +1,14 @@
+package com.trung.crawler.__DOMAIN__;
+
+import com.trung.exception.ParseException;
+
+public final class TemplateUrlBuilder {
+    private static final String BASE_URL = "https://nar.netkeiba.com/__DOMAIN__/";
+
+    public String buildUrl(String id) {
+        if (id == null || id.isBlank()) {
+            throw new ParseException("Invalid id parameter: id must not be blank.");
+        }
+        return BASE_URL + id;
+    }
+}

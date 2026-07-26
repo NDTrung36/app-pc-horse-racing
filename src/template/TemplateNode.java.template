@@ -1,0 +1,42 @@
+package com.trung.crawler.__DOMAIN__;
+
+import java.util.Objects;
+
+public final class TemplateNode {
+    private final String rawHref;
+    private final String name;
+
+    public TemplateNode(String rawHref, String name) {
+        this.rawHref = rawHref;
+        this.name = name;
+    }
+
+    public String getRawHref() {
+        return rawHref;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        TemplateNode that = (TemplateNode) o;
+        return Objects.equals(rawHref, that.rawHref) && Objects.equals(name, that.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(rawHref, name);
+    }
+
+    @Override
+    public String toString() {
+        return "TemplateNode{" +
+                "rawHref='" + rawHref + '\'' +
+                ", name='" + name + '\'' +
+                '}';
+    }
+}
