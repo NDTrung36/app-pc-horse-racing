@@ -4,6 +4,9 @@ import com.trung.exception.CalendarCrawlerException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,13 +29,13 @@ class CalendarParserTest {
 
     @Test
     void parse_MaintenanceHtml_MissingTable_ThrowsException() {
-        String html = "<html><body><div class='error'>Site Maintenance</div></body></html>";
+        String html = loadFixture("calendar_missing_table.html");
         assertThrows(CalendarCrawlerException.class, () -> parser.parse(html));
     }
 
     @Test
     void parse_EmptyCalendarTable_ReturnsEmptyList() {
-        String html = "<html><body><table class='Calendar_Table'><tr><td>No data</td></tr></table></body></html>";
+        String html = loadFixture("calendar_empty_table.html");
         List<CalendarLinkNode> nodes = parser.parse(html);
         assertNotNull(nodes);
         assertTrue(nodes.isEmpty());
@@ -40,17 +43,7 @@ class CalendarParserTest {
 
     @Test
     void parse_ValidHtml_ExtractsLinkNodes() {
-        String html = "<html><body>" +
-                "<table class='Calendar_Table'>" +
-                "<tr>" +
-                "<td class='HaveData'>" +
-                "<a href='race_list.html?kaisai_date=20240501&kaisai_id=202444050101'>" +
-                "<span class='JyoName'>Tokyo</span>" +
-                "</a>" +
-                "</td>" +
-                "</tr>" +
-                "</table>" +
-                "</body></html>";
+        String html = loadFixture("calendar_valid.html");
 
         List<CalendarLinkNode> nodes = parser.parse(html);
         assertEquals(1, nodes.size());
@@ -62,19 +55,21 @@ class CalendarParserTest {
 
     @Test
     void parse_InvalidHref_Skipped() {
-        String html = "<html><body>" +
-                "<table class='Calendar_Table'>" +
-                "<tr>" +
-                "<td class='HaveData'>" +
-                "<a href=''>" +
-                "<span class='JyoName'>Tokyo</span>" +
-                "</a>" +
-                "</td>" +
-                "</tr>" +
-                "</table>" +
-                "</body></html>";
+        String html = loadFixture("calendar_invalid_href.html");
 
         List<CalendarLinkNode> nodes = parser.parse(html);
         assertTrue(nodes.isEmpty());
+    }
+
+    private String loadFixture(String fileName) {
+        try (InputStream is = getClass().getResourceAsStream(fileName)) {
+            if (is == null) {
+                fail("Fixture file not found: " + fileName);
+            }
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            fail("Failed to read fixture file: " + fileName + " - " + e.getMessage());
+            return null;
+        }
     }
 }
